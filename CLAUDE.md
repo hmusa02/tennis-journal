@@ -2,9 +2,17 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Read first
+
+Read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadmap.md` before any work.
+
+## Git: never push
+
+Never run `git push` or `gh pr create`. The user does all pushing and PRs.
+
 ## Project status
 
-Tennis Journal is a small student project (IT 502 course). Users log their tennis matches and manage them with basic CRUD. The repo is spec-first: `specs/` is the source of truth and is read before any work.
+Tennis Journal is a small student project (IT 502 course). Users log their tennis matches and manage them with basic CRUD. The repo is spec-first, and `specs/` is the source of truth:
 
 - `specs/mission.md`: purpose, the match status rule, and non-goals
 - `specs/tech-stack.md`: the fixed stack, data model, API table, frontend rules, project layout, env files, and test requirements
@@ -41,7 +49,3 @@ cd frontend && npm run dev                           # Vite on :5173
 - Email + password auth only. No roles, teams, sharing, password reset or refresh tokens.
 - Mobile-first CSS: base styles target about 360px, with `min-width` media queries for larger screens. Every data screen has loading, error and empty states.
 - Don't add libraries beyond those listed in `specs/tech-stack.md` without asking.
-
-## Git
-
-- Never run `git push`. The user does all pushing and PRs.
