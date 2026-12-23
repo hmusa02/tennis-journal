@@ -4,6 +4,7 @@ The branch can be merged only when every box is checked. Boxes are ticked
 only for checks that were actually run (23 Dec 2026). Python 3.12 was
 checked in a `python:3.12-slim` container, also against a fresh PostgreSQL
 service set up like CI.
+The green CI run on the pull request was confirmed by the user.
 
 ## Spec and constitution
 
@@ -52,7 +53,7 @@ service set up like CI.
 - [x] `pytest` passes locally on Python 3.13 and on Python 3.12.
 - [x] The tests only touch `tennis_journal_test` (the dev database is
       unchanged by a test run).
-- [ ] CI is green on the phase 2 pull request.
+- [x] CI is green on the phase 2 pull request.
 
 ## README
 

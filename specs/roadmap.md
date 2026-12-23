@@ -82,9 +82,9 @@ shows "API: ok". Open a pull request and watch CI go green.
 
 ## Phase 2: Database schema
 
-**Status: done.** All local checks in
-[2026-12-23-database/validation.md](2026-12-23-database/validation.md) pass;
-the CI box is ticked when the pull request is green.
+**Status: done.** All items in
+[2026-12-23-database/validation.md](2026-12-23-database/validation.md) are
+checked.
 
 **Goal:** all six tables exist, with migrations and seed data.
 
