@@ -81,7 +81,8 @@ Relationships:
 | `name`       | varchar(100) | required, trimmed, not empty                |
 | `created_at` | timestamptz  | default now                                 |
 
-Unique `(user_id, name)`.
+Unique `(user_id, lower(name))`, so names are unique per user ignoring case.
+Unique `(id, user_id)`, the target of the composite foreign key from `matches`.
 
 **courts**
 
@@ -93,7 +94,7 @@ Unique `(user_id, name)`.
 | `surface`    | varchar(10)  | one of `hard`, `clay`, `grass`, `carpet` (check constraint) |
 | `created_at` | timestamptz  | default now                                 |
 
-Unique `(user_id, name)`.
+Unique `(user_id, lower(name))` and `(id, user_id)`, as for opponents.
 
 **tags**
 
@@ -111,9 +112,9 @@ Unique `(user_id, name)`.
 | Column        | Type         | Notes                                               |
 |---------------|--------------|-----------------------------------------------------|
 | `id`          | integer PK   |                                                     |
-| `user_id`     | integer FK   | → `users.id`, `ON DELETE CASCADE`, indexed          |
-| `opponent_id` | integer FK   | → `opponents.id`, `ON DELETE RESTRICT`, required, indexed |
-| `court_id`    | integer FK   | → `courts.id`, `ON DELETE RESTRICT`, required, indexed    |
+| `user_id`     | integer FK   | → `users.id`, `ON DELETE CASCADE`, indexed with `match_date` |
+| `opponent_id` | integer FK   | `(opponent_id, user_id)` → `opponents (id, user_id)`, `ON DELETE RESTRICT`, required, indexed |
+| `court_id`    | integer FK   | `(court_id, user_id)` → `courts (id, user_id)`, `ON DELETE RESTRICT`, required, indexed |
 | `match_date`  | date         | required                                            |
 | `score`       | varchar(50)  | optional, e.g. `6-4 3-6 7-6(5)`; empty → `null`     |
 | `notes`       | text         | optional, max 2000 characters (checked by Pydantic) |
@@ -140,6 +141,21 @@ Primary key `(match_id, tag_id)`.
 | `embedding`  | vector       | dimension fixed in the phase 8 `requirements.md` |
 | `updated_at` | timestamptz  |                                                 |
 
+**Database rules.** Besides Pydantic validation, the database itself
+enforces these with check constraints, so data that bypasses the API (seed,
+`psql`, a bug) cannot break them:
+
+- names are trimmed and not empty; emails and tag names are also lowercase
+- `score` is `null` or a non-empty string
+- `status` follows `score`: `played` if and only if there is a score
+- a match uses only its own user's opponent and court (composite foreign
+  keys)
+- the `user_id` index of opponents, courts and tags is the leading column of
+  their unique index
+
+The full design, with every constraint name, is in
+[`2026-12-23-database/requirements.md`](2026-12-23-database/requirements.md).
+
 **Status rule:** on create and update the server sets
 `status = "played" if score else "planned"`. Clients never send `status`.
 
@@ -154,8 +170,11 @@ removes its tag links and its embedding.
 ### Seed data
 
 `python -m app.seed` (from `backend/`) fills the development database with a
-demo user, a few opponents, courts and tags, and about eight matches with
-notes and tags. It is idempotent, so running it twice changes nothing. It
+demo user (`demo@example.com`, password `tennis-demo`), four opponents, four
+courts, five tags and eight matches with notes and tags. The match dates are
+relative to the day it runs: six played matches in the past weeks and two
+planned ones, one of them tomorrow. It is idempotent: if the demo user
+exists, it changes nothing. It
 refuses to run when `APP_ENV=production`, so seed data never reaches the
 production database.
 
@@ -436,7 +455,7 @@ VITE_API_URL=http://localhost:8000/api
 ```
 TJ_API_URL=http://localhost:8000/api
 TJ_EMAIL=demo@example.com
-TJ_PASSWORD=change-me
+TJ_PASSWORD=tennis-demo
 ```
 
 ## Running locally (target README instructions)
