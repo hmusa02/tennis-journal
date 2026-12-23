@@ -137,7 +137,7 @@ Primary key `(match_id, tag_id)`.
 | `match_id`   | integer PK FK | → `matches.id`, `ON DELETE CASCADE`            |
 | `user_id`    | integer FK   | → `users.id`, `ON DELETE CASCADE`, indexed      |
 | `content`    | text         | the text that was embedded                      |
-| `embedding`  | vector       | dimension fixed by the Voyage model (phase 8 spec) |
+| `embedding`  | vector       | dimension fixed in the phase 8 `requirements.md` |
 | `updated_at` | timestamptz  |                                                 |
 
 **Status rule:** on create and update the server sets
@@ -221,7 +221,7 @@ production database.
   the notes it used as sources.
 - Models are set by `ANTHROPIC_MODEL` (default `claude-opus-5-5`) and
   `VOYAGE_MODEL`. The exact Voyage model and vector dimension are fixed in
-  the phase 8 spec.
+  the phase 8 `requirements.md`.
 
 ## Frontend
 
@@ -325,7 +325,10 @@ CSS, no UI framework.
 tennis-journal/
 ├── specs/
 │   ├── mission.md, tech-stack.md, roadmap.md
-│   └── phases/                 # one spec per phase, e.g. 01-skeleton.md
+│   └── YYYY-MM-DD-<name>/      # one folder per phase, e.g. 2026-12-24-skeleton/
+│       ├── requirements.md     # scope, out of scope, decisions
+│       ├── plan.md             # numbered task groups, one commit each
+│       └── validation.md       # merge checklist
 ├── .github/workflows/
 │   ├── ci.yml                  # tests on every PR
 │   └── deploy.yml              # deploy on every merge to main (phase 9)

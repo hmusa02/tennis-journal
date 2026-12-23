@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Read first
 
-Read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadmap.md` before any work. When working on a phase, also read its spec in `specs/phases/`.
+Read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadmap.md` before any work. When working on a phase, also read its spec folder `specs/YYYY-MM-DD-<name>/`.
 
 ## Git: never push
 
@@ -17,9 +17,12 @@ Tennis Journal is a small student project (IT 502 course). Players log their ten
 - `specs/mission.md`: purpose, the match status rule, non-goals and success criteria
 - `specs/tech-stack.md`: the fixed stack, the six-table data model, API table, RAG, n8n, MCP and deployment design, frontend rules, project layout, env files and test requirements
 - `specs/roadmap.md`: exactly 10 phases with branch names and target dates
-- `specs/phases/NN-<name>.md`: one spec per phase, written at the start of that phase
+- `specs/YYYY-MM-DD-<name>/`: one folder per phase, written at the start of that phase (date = phase start day, `<name>` = branch name without `phase-NN-`), with three files:
+  - `requirements.md`: scope, out of scope, decisions
+  - `plan.md`: numbered task groups, each ending in exactly one commit
+  - `validation.md`: the checklist that decides whether the branch can be merged
 
-No application code exists yet. Work one phase at a time, in order, and never merge two phases into one. For each phase: branch `phase-NN-<name>` from an up-to-date `main`, write the phase spec first, then build with tests in small local commits. Keep every phase as simple as its requirement allows. If an implementation needs to differ from the specs, update the spec in the same change.
+No application code exists yet. Work one phase at a time, in order, and never merge two phases into one. For each phase: branch `phase-NN-<name>` from an up-to-date `main`, write the phase spec folder first (its own commit), then work through `plan.md` one task group at a time, with tests, one local commit per group. The branch is ready to merge only when every item in `validation.md` is checked. Keep every phase as simple as its requirement allows. If an implementation needs to differ from the specs, update the spec in the same change.
 
 ## Commands (once the phases exist)
 

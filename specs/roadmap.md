@@ -9,15 +9,24 @@ deployed (see the success criteria in [mission.md](mission.md)).
 ## How each phase is run
 
 1. Start a branch `phase-NN-<name>` from an up-to-date `main`.
-2. Write the phase spec `specs/phases/NN-<name>.md` first: scope, decisions
-   left open here (for example exact versions or models), API and UI
-   details, the test list and the demo steps. If the phase changes something
-   in `mission.md` or `tech-stack.md`, update them in the same branch.
-3. Build it, with tests, in small local commits.
+2. Write the phase spec first, as the branch's first commit. It is a folder
+   `specs/YYYY-MM-DD-<name>/`, where the date is the day the phase starts
+   and `<name>` is the branch name without `phase-NN-` (for example
+   `specs/2026-12-24-skeleton/`). It holds three files:
+   - `requirements.md`: scope, out of scope, and decisions (including
+     the ones this roadmap leaves open, such as exact versions or models)
+   - `plan.md`: numbered task groups, each ending in exactly one commit
+   - `validation.md`: the checklist that decides whether the branch can be
+     merged: tests, demo steps and README checks
+   If the phase changes something in `mission.md` or `tech-stack.md`, update
+   them in the same branch.
+3. Work through `plan.md` one task group at a time, with tests, one local
+   commit per group.
 4. The user pushes the branch and opens the pull request. CI must pass
    before merge (from phase 1 on).
 
-A phase is done only when:
+A phase is done only when every item in its `validation.md` is checked.
+Every `validation.md` includes at least:
 
 - its tests pass locally and in CI
 - its demo works as described
@@ -48,8 +57,8 @@ A phase is done only when:
 every pull request. No features yet.
 
 - The constitution (`specs/mission.md`, `tech-stack.md`, `roadmap.md`,
-  `CLAUDE.md`) is current. The phase spec records any small decisions made
-  while building the skeleton.
+  `CLAUDE.md`) is current. The phase's `requirements.md` records any small
+  decisions made while building the skeleton.
 - `docker-compose.yml` with PostgreSQL (`pgvector/pgvector:pg17`),
   `db/init.sql` for the test database, and the root `.env.example`.
 - A FastAPI app with CORS, settings from env, `GET /api/health`, and Alembic
@@ -191,7 +200,8 @@ of each answer.
   only from them. It returns the answer and the source matches.
 - `AskPage` (`/ask`) with a question box, loading and error states, the
   answer and its source matches as links.
-- The phase spec fixes the Voyage model and vector dimension.
+- The phase's `requirements.md` fixes the Voyage model and vector
+  dimension.
 - Tests (Voyage and Claude replaced by fakes): retrieval never returns
   another user's notes, sources match the retrieved notes, embeddings follow
   create, update, clear and delete, 401 without a token, 422 for a bad
