@@ -1,0 +1,54 @@
+/* Mobile-first: base styles target ~360px, larger screens via min-width. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --color-text: #1f2933;
+  --color-bg: #f7f8f5;
+  --color-ok: #1b7a3a;
+  --color-error: #b42318;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  padding: 1rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.status-ok {
+  color: var(--color-ok);
+}
+
+.status-error {
+  color: var(--color-error);
+}
+
+@media (min-width: 768px) {
+  .page {
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+}

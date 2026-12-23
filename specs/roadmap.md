@@ -34,24 +34,28 @@ Every `validation.md` includes at least:
 
 ## Schedule
 
-| #  | Phase                        | Branch                        | Target date |
-|----|------------------------------|-------------------------------|-------------|
-| 1  | Constitution and skeleton    | `phase-01-skeleton`           | 25 Dec 2026 |
-| 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 |
-| 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 |
-| 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 |
-| 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |
-| 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |
-| 7  | MCP server                   | `phase-07-mcp`                | 5 Jan 2027  |
-| 8  | RAG                          | `phase-08-rag`                | 7 Jan 2027  |
-| 9  | Deployment and CI/CD         | `phase-09-deploy`             | 8 Jan 2027  |
-| 10 | Final polish                 | `phase-10-polish`             | 9 Jan 2027  |
+| #  | Phase                        | Branch                        | Target date | Status |
+|----|------------------------------|-------------------------------|-------------|--------|
+| 1  | Constitution and skeleton    | `phase-01-skeleton`           | 25 Dec 2026 | done   |
+| 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 |        |
+| 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 |        |
+| 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 |        |
+| 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |        |
+| 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |        |
+| 7  | MCP server                   | `phase-07-mcp`                | 5 Jan 2027  |        |
+| 8  | RAG                          | `phase-08-rag`                | 7 Jan 2027  |        |
+| 9  | Deployment and CI/CD         | `phase-09-deploy`             | 8 Jan 2027  |        |
+| 10 | Final polish                 | `phase-10-polish`             | 9 Jan 2027  |        |
 
 10 January is kept free as a buffer.
 
 ---
 
 ## Phase 1: Constitution and skeleton
+
+**Status: done.** All items in
+[2026-12-23-skeleton/validation.md](2026-12-23-skeleton/validation.md) are
+checked.
 
 **Goal:** backend, React and PostgreSQL run locally, and CI runs the tests on
 every pull request. No features yet.

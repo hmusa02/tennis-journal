@@ -163,7 +163,7 @@ production database.
 
 | Method | Path                       | Auth    | Success        | Errors             |
 |--------|----------------------------|---------|----------------|--------------------|
-| GET    | `/api/health`              | no      | 200 `{status}` |                    |
+| GET    | `/api/health`              | no      | 200 `{status}` | 503                |
 | POST   | `/api/auth/register`       | no      | 201 user       | 409, 422           |
 | POST   | `/api/auth/login`          | no      | 200 token      | 401, 422           |
 | GET    | `/api/auth/me`             | yes     | 200 user       | 401                |
@@ -184,6 +184,8 @@ production database.
 
 - Register and login take JSON `{email, password}`. The password needs 8 to
   72 characters (the bcrypt limit).
+- `/api/health` runs `SELECT 1`. It returns 503 `{"detail": "Database
+  unavailable"}` when the database does not answer.
 - Login returns `{"access_token": "...", "token_type": "bearer"}`.
 - Protected endpoints expect `Authorization: Bearer <token>`. The JWT is
   HS256, `sub` is the user id, and it expires after `JWT_EXPIRE_MINUTES`
@@ -226,9 +228,9 @@ production database.
 ## Frontend
 
 **Libraries:** `react`, `react-dom`, `react-router-dom`, `zustand`. Dev
-dependencies: `vite`, `vitest`, `jsdom`, `@testing-library/react`,
-`@testing-library/jest-dom`. Use the browser's `fetch`, not axios. Use plain
-CSS, no UI framework.
+dependencies: `vite`, `@vitejs/plugin-react`, `vitest`, `jsdom`,
+`@testing-library/react`, `@testing-library/dom`, `@testing-library/jest-dom`.
+Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 
 **Rules**
 
@@ -399,17 +401,20 @@ Variables marked with a phase are added in that phase.
 POSTGRES_USER=tennis
 POSTGRES_PASSWORD=tennis
 POSTGRES_DB=tennis_journal
+# host port for the database; 5432 is often taken by a local PostgreSQL
+POSTGRES_PORT=5433
 ```
 
 `backend/.env.example`
 
 ```
 APP_ENV=development
-DATABASE_URL=postgresql+psycopg://tennis:tennis@localhost:5432/tennis_journal
-TEST_DATABASE_URL=postgresql+psycopg://tennis:tennis@localhost:5432/tennis_journal_test
+DATABASE_URL=postgresql+psycopg://tennis:tennis@localhost:5433/tennis_journal
+TEST_DATABASE_URL=postgresql+psycopg://tennis:tennis@localhost:5433/tennis_journal_test
+CORS_ORIGINS=http://localhost:5173
+# phase 3
 JWT_SECRET=change-me-to-a-long-random-string
 JWT_EXPIRE_MINUTES=60
-CORS_ORIGINS=http://localhost:5173
 # phase 6
 REMINDER_API_KEY=change-me
 APP_TIMEZONE=Europe/Sarajevo
