@@ -3,6 +3,7 @@
 The branch can be merged only when every box is checked. Boxes are ticked
 only for checks that were actually run (23 Dec 2026). Python 3.12 and
 Node 22 were checked in `python:3.12-slim` and `node:22` containers.
+The 360px/desktop check and the green CI run were confirmed by the user.
 
 ## Spec and constitution
 
@@ -46,13 +47,13 @@ Node 22 were checked in `python:3.12-slim` and `node:22` containers.
       error) and for `HealthPage` (loading, ok, error).
 - [x] With the backend running, `http://localhost:5173` shows "API: ok"; with
       the backend stopped, it shows an error message.
-- [ ] The page works at 360px wide and on desktop.
+- [x] The page works at 360px wide and on desktop.
 
 ## CI
 
 - [x] `.github/workflows/ci.yml` runs on pull requests and pushes to `main`,
       with Python 3.12, Node 22 and a PostgreSQL service.
-- [ ] CI is green on the phase 1 pull request.
+- [x] CI is green on the phase 1 pull request.
 
 ## README and repo hygiene
 
@@ -67,4 +68,4 @@ Node 22 were checked in `python:3.12-slim` and `node:22` containers.
 
 - [x] `docker compose up -d`, start the backend and the frontend; the page
       shows "API: ok".
-- [ ] Open the pull request and watch CI go green.
+- [x] Open the pull request and watch CI go green.
