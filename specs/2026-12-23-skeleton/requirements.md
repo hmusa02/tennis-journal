@@ -95,8 +95,10 @@ on every pull request and push to `main`. No features yet.
   are first used in phase 3), so `requirements.txt` does not change shape
   between phases.
 - **Zustand is installed in phase 3**, when `authStore` is its first user.
-- **No ESLint.** The Vite template's ESLint config and dependencies are
-  removed to keep the frontend to the libraries in `tech-stack.md`.
+- **No linter.** The current Vite template (create-vite 9.4) ships `oxlint`
+  instead of ESLint, plus `@types/react` and `@types/react-dom`. All of them
+  are left out, together with the template's logos and demo assets, to keep
+  the frontend to the libraries in `tech-stack.md`.
 - **Two dev dependencies added to `tech-stack.md`:** `@vitejs/plugin-react`
   (required by Vite for React) and `@testing-library/dom` (a required peer
   dependency of `@testing-library/react`).
@@ -107,7 +109,8 @@ on every pull request and push to `main`. No features yet.
 - **`backend/.env.example` holds only what phase 1 reads.** `JWT_SECRET`
   and `JWT_EXPIRE_MINUTES` are added in phase 3, where they are first used
   (`tech-stack.md` marks them as phase 3).
-- **HealthPage is a placeholder.** Phase 3 replaces `/` with the protected
-  home page and removes it.
-- **`.gitignore`** gets `node_modules/` and the frontend build output. The
-  existing file already ignores `.env` and `.venv`.
+- **HealthPage is a placeholder.** It calls `api.js` directly because there
+  are no stores yet (pages call stores from phase 3 on). Phase 3 replaces
+  `/` with the protected home page and removes it.
+- **`.gitignore`** gets `node_modules/`. The existing Python rules already
+  ignore `dist/` (the frontend build output), `.env` and `.venv`.

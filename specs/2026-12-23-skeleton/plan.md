@@ -19,7 +19,7 @@ Commit: `Add phase 1 skeleton spec`
   `${POSTGRES_PORT:-5433}:5432`, named volume, `db/init.sql` mounted into
   `/docker-entrypoint-initdb.d/`, and a `pg_isready` healthcheck.
 - `db/init.sql`: `CREATE DATABASE tennis_journal_test;`
-- `.gitignore`: add `node_modules/` and `frontend/dist/`.
+- `.gitignore`: add `node_modules/` (`dist/` is already ignored).
 - Check: `docker compose up -d`, the container becomes healthy, and
   `psql -h localhost -p 5433` lists `tennis_journal` and
   `tennis_journal_test`.
