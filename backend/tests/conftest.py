@@ -1,13 +1,20 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import settings
 from app.database import get_db
 from app.main import app
+
+ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+
+APPLICATION_TABLES = ("match_tags", "matches", "tags", "courts", "opponents", "users")
 
 
 def check_test_database_url(database_url: str, test_database_url: str | None) -> str:
@@ -26,6 +33,13 @@ def pytest_configure(config: pytest.Config) -> None:
         raise pytest.UsageError(str(error)) from error
 
 
+def alembic_config() -> Config:
+    """Alembic config pointed at the test database instead of DATABASE_URL."""
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", settings.test_database_url.replace("%", "%%"))
+    return config
+
+
 @pytest.fixture(scope="session")
 def test_engine() -> Iterator[Engine]:
     engine = create_engine(settings.test_database_url, pool_pre_ping=True)
@@ -33,16 +47,41 @@ def test_engine() -> Iterator[Engine]:
     engine.dispose()
 
 
-@pytest.fixture
-def client(test_engine: Engine) -> Iterator[TestClient]:
-    test_session = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
+@pytest.fixture(scope="session", autouse=True)
+def migrated_test_database(test_engine: Engine) -> None:
+    command.upgrade(alembic_config(), "head")
 
+
+@pytest.fixture(autouse=True)
+def empty_tables(test_engine: Engine, migrated_test_database: None) -> None:
+    """Every test starts with empty application tables."""
+    with test_engine.begin() as connection:
+        connection.execute(text(f"TRUNCATE {', '.join(APPLICATION_TABLES)} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture(scope="session")
+def test_session_factory(test_engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
+
+
+@pytest.fixture
+def db(test_session_factory: sessionmaker[Session]) -> Iterator[Session]:
+    session = test_session_factory()
+    try:
+        yield session
+    finally:
+        session.rollback()
+        session.close()
+
+
+@pytest.fixture
+def client(test_session_factory: sessionmaker[Session]) -> Iterator[TestClient]:
     def get_test_db() -> Iterator[Session]:
-        db = test_session()
+        session = test_session_factory()
         try:
-            yield db
+            yield session
         finally:
-            db.close()
+            session.close()
 
     app.dependency_overrides[get_db] = get_test_db
     with TestClient(app) as test_client:

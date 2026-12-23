@@ -23,8 +23,9 @@ data.
    [Seed data](#seed-data).
 5. **Test setup** (`backend/tests/conftest.py`): the phase 1 guard stays.
    Once per test session, `alembic upgrade head` runs on
-   `TEST_DATABASE_URL`. After each test, all six tables are emptied
-   (`TRUNCATE ... RESTART IDENTITY CASCADE`). A `db` fixture gives a session
+   `TEST_DATABASE_URL`. Before each test, all six tables are emptied
+   (`TRUNCATE ... RESTART IDENTITY CASCADE`), so a crashed earlier run
+   cannot leak rows into the next one. A `db` fixture gives a session
    on the test database.
 6. **README:** how to run the migration and the seed, the demo login, and
    how to look at the data in `psql`.
@@ -235,7 +236,9 @@ ignoring case.
   refer to them by name.
 - **One migration**, generated with `alembic revision --autogenerate` and
   then reviewed by hand. A test checks that the models and the migration
-  agree (Alembic's `compare_metadata` reports no differences).
+  agree (Alembic's `compare_metadata` reports no differences). Alembic does
+  not compare check constraints, so `tests/test_schema.py` checks each of
+  them by name.
 - **Tests create tables with Alembic, not `create_all`**, so every test run
   also exercises the migration. The phase 1 migration test now runs
   `downgrade base` and then `upgrade head`, so it leaves the schema in

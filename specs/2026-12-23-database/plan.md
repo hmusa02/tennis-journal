@@ -23,7 +23,7 @@ Commit: `Add phase 2 database spec`
   check constraints, composite foreign keys, `ON DELETE` rules, a full
   `downgrade`).
 - `tests/conftest.py`: session fixture that runs `alembic upgrade head` on
-  the test database, an autouse fixture that truncates all six tables after
+  the test database, an autouse fixture that truncates all six tables before
   each test, and a `db` session fixture.
 - Tests:
   - `tests/test_alembic.py`: `downgrade base` drops all six tables and
