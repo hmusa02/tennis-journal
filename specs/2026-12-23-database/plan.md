@@ -59,7 +59,8 @@ Commit: `Add models and migration for the six application tables`
 - `app/security.py`: `hash_password(password) -> str` with bcrypt.
 - Tests (`tests/test_security.py`): the hash verifies with
   `bcrypt.checkpw`, does not contain the password, and two hashes of the
-  same password differ (salt).
+  same password differ (salt); a password over 72 bytes is refused, not
+  truncated (so phase 3 validates the byte length).
 
 Commit: `Add bcrypt password hashing`
 

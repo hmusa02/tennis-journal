@@ -201,8 +201,9 @@ production database.
 | GET    | `/api/reminders/tomorrow`  | API key | 200 list       | 401                |
 | POST   | `/api/ask`                 | yes     | 200 answer     | 401, 422, 502      |
 
-- Register and login take JSON `{email, password}`. The password needs 8 to
-  72 characters (the bcrypt limit).
+- Register and login take JSON `{email, password}`. The password needs at
+  least 8 characters and at most 72 bytes in UTF-8 (the bcrypt limit; bcrypt
+  refuses longer input instead of truncating it).
 - `/api/health` runs `SELECT 1`. It returns 503 `{"detail": "Database
   unavailable"}` when the database does not answer.
 - Login returns `{"access_token": "...", "token_type": "bearer"}`.
