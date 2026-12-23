@@ -4,48 +4,59 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Read first
 
-Read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadmap.md` before any work.
+Read `specs/mission.md`, `specs/tech-stack.md` and `specs/roadmap.md` before any work. When working on a phase, also read its spec in `specs/phases/`.
 
 ## Git: never push
 
-Never run `git push` or `gh pr create`. The user does all pushing and PRs.
+Never run `git push` or `gh pr create`. Commit locally only; the user does all pushing and PRs.
 
 ## Project status
 
-Tennis Journal is a small student project (IT 502 course). Users log their tennis matches and manage them with basic CRUD. The repo is spec-first, and `specs/` is the source of truth:
+Tennis Journal is a small student project (IT 502 course). Players log their tennis matches with opponents, courts and tags, get n8n reminder emails, ask RAG questions about their notes, and can use the journal through an MCP server. **Deadline: 10 January 2027, fully working, tested and deployed.** The repo is spec-first, and `specs/` is the source of truth:
 
-- `specs/mission.md`: purpose, the match status rule, and non-goals
-- `specs/tech-stack.md`: the fixed stack, data model, API table, frontend rules, project layout, env files, and test requirements
-- `specs/roadmap.md`: 9 small phases (1–5 are the MVP, 6–9 are n8n, RAG, MCP and Terraform)
+- `specs/mission.md`: purpose, the match status rule, non-goals and success criteria
+- `specs/tech-stack.md`: the fixed stack, the six-table data model, API table, RAG, n8n, MCP and deployment design, frontend rules, project layout, env files and test requirements
+- `specs/roadmap.md`: exactly 10 phases with branch names and target dates
+- `specs/phases/NN-<name>.md`: one spec per phase, written at the start of that phase
 
-No application code exists yet. Build one roadmap phase at a time, in order, and keep each phase demoable. If an implementation needs to differ from the specs, update the spec in the same change.
+No application code exists yet. Work one phase at a time, in order, and never merge two phases into one. For each phase: branch `phase-NN-<name>` from an up-to-date `main`, write the phase spec first, then build with tests in small local commits. Keep every phase as simple as its requirement allows. If an implementation needs to differ from the specs, update the spec in the same change.
 
-## Commands (once phase 1 exists)
+## Commands (once the phases exist)
 
 ```bash
-cp .env.example .env && docker compose up -d        # PostgreSQL (+ test DB via db/init.sql)
+cp .env.example .env && docker compose up -d        # PostgreSQL (+ test DB via db/init.sql, + n8n from phase 6)
 
 cd backend && source .venv/bin/activate
 alembic upgrade head                                 # apply migrations
 alembic revision --autogenerate -m "msg"             # new migration after model change
+python -m app.seed                                   # dev seed data (refuses in production)
 uvicorn app.main:app --reload                        # API on :8000, Swagger at /docs
 pytest                                               # all tests (needs DB running)
 pytest tests/test_matches.py::test_name -v           # single test
 
 cd frontend && npm run dev                           # Vite on :5173
+cd frontend && npm test                              # Vitest
+
+cd mcp_server && pytest                              # MCP tests (phase 7)
+cd infra && terraform plan                           # infrastructure (phase 9)
 ```
 
 ## Architecture and invariants
 
-- **Backend** (`backend/app/`): FastAPI routers (`routers/auth.py`, `routers/matches.py`) sit on top of SQLAlchemy models, Pydantic schemas and `security.py`. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
-- **Ownership:** every match query filters by `current_user.id`. Another user's match returns **404**, not 403.
+- **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, later `reminders` and `ask`) sit on top of SQLAlchemy models, Pydantic schemas and `security.py`. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
+- **Data model:** six tables: `users`, `opponents`, `courts`, `matches`, `tags`, `match_tags`. `note_embeddings` is a RAG helper table. Opponents, courts and tags belong to a user.
+- **Ownership:** every query on opponents, courts, tags and matches filters by `current_user.id`. Another user's row returns **404**, not 403. Another user's ids in a request body return **422**.
 - **Status rule:** the server derives `status` from `score`: `played` if there is a score, `planned` if not. Clients never send `status`, and clearing the score turns the match back into `planned`.
-- **Frontend** (`frontend/src/`): every HTTP call goes through `services/api.js`, which adds the bearer token, parses JSON and throws with the server's `detail`. Zustand stores (`authStore`, `matchStore`) call `api.js`, and pages call the stores. A 401 anywhere logs the user out and redirects to `/login`.
-- **Tests** run against `TEST_DATABASE_URL`, a separate `tennis_journal_test` database. `conftest.py` must refuse to run if it equals `DATABASE_URL`.
+- **Logout** is client-side (delete the token). There is no server logout endpoint.
+- **External services** (Voyage, Anthropic) sit behind injectable dependencies. Tests override them and never call real APIs, SMTP or n8n.
+- **Frontend** (`frontend/src/`): every HTTP call goes through `services/api.js`, which adds the bearer token, parses JSON and throws with the server's `detail`. Zustand stores call `api.js`, and pages call the stores. A 401 anywhere logs the user out and redirects to `/login`.
+- **Tests** run against `TEST_DATABASE_URL`, a separate `tennis_journal_test` database. `conftest.py` must refuse to run if it equals `DATABASE_URL`. CI runs all tests on every pull request.
+- **Deployment:** Terraform (AWS EC2) plus Docker Compose and Caddy; every merge to `main` deploys and then checks `/api/health`.
 
 ## Scope limits (do not exceed)
 
-- Only two main tables, `users` and `matches`, and three screens: login/register, match list, and add/edit match.
+- Six application tables plus the RAG helper table, and the pages listed in `specs/tech-stack.md`. Nothing beyond the 10 roadmap phases.
 - Email + password auth only. No roles, teams, sharing, password reset or refresh tokens.
 - Mobile-first CSS: base styles target about 360px, with `min-width` media queries for larger screens. Every data screen has loading, error and empty states.
+- No secrets in git: `.env`, `*.tfvars`, `*.tfstate` and n8n credentials stay out of the repo. Seed data never goes to production.
 - Don't add libraries beyond those listed in `specs/tech-stack.md` without asking.

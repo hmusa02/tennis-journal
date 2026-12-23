@@ -7,8 +7,8 @@ did I play last month? What was the score? Why did I lose on clay again?
 Notes end up scattered across chat messages, phone notes or nowhere at all.
 
 **Tennis Journal gives recreational and club players one simple, private
-place to log their matches: who they played, when, on what surface, the
-score, and what they learned.**
+place to log their matches: who they played, where, when, the score, and
+what they learned. They can then ask questions about their own notes.**
 
 ## Who it is for
 
@@ -18,13 +18,25 @@ score, and what they learned.**
 - They are not coaches or analysts. They want a journal, not a stats
   platform.
 
-## What it does (MVP)
+## What it does
 
-1. A player registers and logs in with email and password.
-2. A player adds a match: opponent, date, surface, score (optional) and
-   notes (optional).
-3. A player sees a list of their matches and can edit or delete any of them.
-4. A player only ever sees their own matches.
+1. A player registers, logs in and logs out with email and password.
+2. A player keeps their own lists of **opponents**, **courts** (name and
+   surface) and **tags** (for example `serve`, `league`, `windy`).
+3. A player adds a match: opponent, court, date, score (optional), notes
+   (optional) and any number of tags. They can list, edit and delete their
+   matches.
+4. A player only ever sees their own data: matches, opponents, courts, tags
+   and answers.
+5. The day before a planned match, the player gets a **reminder email**,
+   sent by an n8n automation.
+6. A player can **ask questions about their notes**, like "What do I
+   struggle with on clay?". The answer is generated from their own notes only
+   and shows the matches it used as sources (RAG).
+7. An AI assistant can read and log matches for the player through an **MCP
+   server**.
+8. The app runs at a **public URL**, deployed with Terraform and redeployed
+   on every merge to `main`.
 
 ### Core rule: match status
 
@@ -35,44 +47,42 @@ score, and what they learned.**
 
 ## Principles
 
-- **Simple over clever.** This is a small student project. Two tables
-  (`users`, `matches`), three screens (login/register, match list,
-  add/edit match). If a feature needs more, it waits.
-- **Private by default.** Every match belongs to exactly one user. No
-  sharing, no public profiles.
+- **Simple over clever.** This is a small student project with a fixed
+  scope: six tables (see [tech-stack.md](tech-stack.md)) and the ten phases
+  in [roadmap.md](roadmap.md). Each phase is built in the simplest way that
+  meets its requirement. Anything beyond that waits.
+- **Private by default.** Every match, opponent, court and tag belongs to
+  exactly one user. No sharing, no public profiles.
 - **Mobile-first.** Every screen must work well on a phone before it is
   polished for desktop.
 - **Always demoable.** Every roadmap phase ends with something that can be
-  shown working in the browser or through the API.
-- **Honest feedback.** The UI always shows loading and error states. The API
-  returns meaningful HTTP status codes and clear JSON errors.
+  shown working in the browser, through the API or in the deployed app.
+- **Honest feedback.** The UI always shows loading, error and empty states.
+  The API returns meaningful HTTP status codes and clear JSON errors.
+- **Tested.** Every phase ships with automated tests, and CI runs them on
+  every pull request.
 
 ## Non-goals
 
 - No roles, admins, teams, clubs or coach accounts.
 - No sharing matches or following other players.
 - No live scoring, rankings, statistics dashboards or charts.
-- No social login, password reset or email verification in the MVP.
-
-## Future vision (after the MVP)
-
-These features build on the same two tables and come after the core app
-works:
-
-- **Match reminders.** An n8n automation reminds players about upcoming
-  planned matches.
-- **Ask about my game.** Match notes go to a RAG knowledge base, so a player
-  can ask questions like "What do I struggle with on clay?" and get answers
-  from their own notes only.
-- **MCP tool.** The journal is exposed as an MCP tool, so an AI assistant can
-  list and log matches for the player.
-- **Cloud deploy.** Terraform describes the infrastructure and deploys it.
+- No social login, password reset, email verification or refresh tokens.
+- No shared opponent, court or tag lists between users.
 
 ## Success criteria
 
+By **10 January 2027** the app is fully working, tested and deployed:
+
 - A new user can register, log in and save their first match in under a
-  minute on a phone.
-- A user can never read, change or delete another user's match. Tests cover
-  this.
-- Anyone can clone the repo and run backend, frontend and database by
-  following the README and the sample `.env` files.
+  minute on a phone, at the public URL.
+- A user can never read, change or delete another user's data, and the RAG
+  answers never use another user's notes. Tests cover this.
+- A planned match for tomorrow triggers a reminder email from the deployed
+  n8n.
+- The "ask" feature works in the deployed app and shows its sources.
+- An MCP client can list and add matches through the MCP server.
+- Every merge to `main` deploys automatically and then passes the health
+  check.
+- Anyone can clone the repo and run it, run the tests and connect the MCP
+  server by following the README.
