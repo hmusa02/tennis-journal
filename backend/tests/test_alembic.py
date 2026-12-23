@@ -1,27 +1,34 @@
-from pathlib import Path
-
 from alembic import command
-from alembic.config import Config
-from sqlalchemy import Engine, inspect, text
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from sqlalchemy import Engine, inspect
 
-from app.config import settings
-
-ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
-
-
-def alembic_config() -> Config:
-    config = Config(str(ALEMBIC_INI))
-    config.set_main_option("sqlalchemy.url", settings.test_database_url.replace("%", "%%"))
-    return config
+import app.models  # noqa: F401  (registers the tables on Base.metadata)
+from app.database import Base
+from tests.conftest import APPLICATION_TABLES, alembic_config
 
 
-def test_upgrade_head_runs_on_the_test_database(test_engine: Engine):
-    command.upgrade(alembic_config(), "head")
-
-    assert inspect(test_engine).has_table("alembic_version")
-    with test_engine.connect() as connection:
-        assert connection.execute(text("SELECT count(*) FROM alembic_version")).scalar() == 0
+def application_tables(engine: Engine) -> set[str]:
+    return set(inspect(engine).get_table_names()) & set(APPLICATION_TABLES)
 
 
-def test_downgrade_base_runs_on_the_test_database():
+def test_there_is_exactly_one_migration():
+    revisions = list(ScriptDirectory.from_config(alembic_config()).walk_revisions())
+
+    assert len(revisions) == 1
+
+
+def test_downgrade_base_then_upgrade_head(test_engine: Engine):
     command.downgrade(alembic_config(), "base")
+    assert application_tables(test_engine) == set()
+
+    command.upgrade(alembic_config(), "head")
+    assert application_tables(test_engine) == set(APPLICATION_TABLES)
+
+
+def test_models_and_migration_agree(test_engine: Engine):
+    with test_engine.connect() as connection:
+        differences = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+
+    assert differences == []
