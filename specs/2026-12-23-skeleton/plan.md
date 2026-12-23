@@ -52,7 +52,10 @@ Commit: `Add FastAPI skeleton with database health check`
 
 - `alembic init alembic` in `backend/`; `alembic/env.py` takes the URL from
   `settings.database_url` and `target_metadata = Base.metadata`;
-  `alembic.ini` holds no URL.
+  `alembic.ini` holds no URL. A caller (the tests) may set `sqlalchemy.url`
+  on the Alembic config, which then wins over `DATABASE_URL`.
+- Test (`tests/test_alembic.py`): `upgrade head` and `downgrade base` run
+  against `TEST_DATABASE_URL`.
 - Check: `alembic upgrade head` and `alembic current` run without errors
   against the dev database (no revisions yet).
 
