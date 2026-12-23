@@ -37,7 +37,7 @@ Every `validation.md` includes at least:
 | #  | Phase                        | Branch                        | Target date | Status |
 |----|------------------------------|-------------------------------|-------------|--------|
 | 1  | Constitution and skeleton    | `phase-01-skeleton`           | 25 Dec 2026 | done   |
-| 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 |        |
+| 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 | done   |
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 |        |
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 |        |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |        |
@@ -81,6 +81,10 @@ every pull request. No features yet.
 shows "API: ok". Open a pull request and watch CI go green.
 
 ## Phase 2: Database schema
+
+**Status: done.** All local checks in
+[2026-12-23-database/validation.md](2026-12-23-database/validation.md) pass;
+the CI box is ticked when the pull request is green.
 
 **Goal:** all six tables exist, with migrations and seed data.
 
