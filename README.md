@@ -5,8 +5,9 @@ opponents, courts and tags, get reminder emails, and ask questions about
 your notes. Built for the IT 502 course.
 
 The project is built in phases (see [specs/roadmap.md](specs/roadmap.md)).
-It currently contains the skeleton: PostgreSQL in Docker, a FastAPI backend
-with a health check, and a React app that shows whether the API is up.
+So far it has PostgreSQL in Docker with the six application tables
+(migrations and demo seed data), a FastAPI backend with a health check, and
+a React app that shows whether the API is up.
 
 ## Prerequisites
 
@@ -41,10 +42,18 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-alembic upgrade head
+alembic upgrade head     # create or update the tables
+python -m app.seed       # demo data (development only)
 uvicorn app.main:app --reload
 ```
 
+- `alembic upgrade head` applies all migrations. `alembic downgrade base`
+  removes all tables again.
+- `python -m app.seed` adds a demo user with opponents, courts, tags and
+  eight matches dated around today (six played, two planned, one of them
+  tomorrow). Running it again does nothing. It refuses to run when
+  `APP_ENV=production`.
+- Demo login: **demo@example.com** / **tennis-demo**
 - Health check: http://localhost:8000/api/health returns `{"status":"ok"}`,
   or 503 if the database is not reachable.
 - API docs (Swagger): http://localhost:8000/docs
@@ -63,6 +72,44 @@ npm run dev
 Open http://localhost:5173. The page shows **API: ok** when the backend and
 the database are running, and an error message when they are not.
 
+## Look at the data
+
+Open `psql` inside the database container (no local PostgreSQL client
+needed):
+
+```bash
+docker compose exec db psql -U tennis -d tennis_journal
+```
+
+Then, at the `tennis_journal=#` prompt:
+
+```sql
+\dt                       -- the six tables (plus alembic_version)
+\d matches                -- columns, indexes and constraints of one table
+SELECT id, email, created_at FROM users;
+SELECT * FROM opponents;
+SELECT * FROM courts;
+SELECT * FROM tags;
+
+-- every match with its opponent, court and tags, newest first
+SELECT m.match_date, o.name AS opponent, c.name AS court, c.surface,
+       m.score, m.status, string_agg(t.name, ', ' ORDER BY t.name) AS tags
+FROM matches m
+JOIN opponents o ON o.id = m.opponent_id
+JOIN courts c ON c.id = m.court_id
+LEFT JOIN match_tags mt ON mt.match_id = m.id
+LEFT JOIN tags t ON t.id = mt.tag_id
+GROUP BY m.id, o.name, c.name, c.surface
+ORDER BY m.match_date DESC;
+```
+
+Type `\q` to leave. The full database design is in
+[specs/2026-12-23-database/requirements.md](specs/2026-12-23-database/requirements.md).
+
+To start over with an empty database, run `docker compose down -v` (this
+deletes all local data), then `docker compose up -d`, `alembic upgrade head`
+and `python -m app.seed` again.
+
 ## Run the tests
 
 ```bash
@@ -78,7 +125,9 @@ npm test
 
 The backend tests only use `TEST_DATABASE_URL` (the `tennis_journal_test`
 database). They refuse to start if it is missing or the same as
-`DATABASE_URL`, so they never touch your development data.
+`DATABASE_URL`, so they never touch your development data. They run the
+migrations on the test database themselves and empty its tables before each
+test.
 
 ## CI
 
