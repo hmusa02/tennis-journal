@@ -8,8 +8,12 @@
 :root {
   --color-text: #1f2933;
   --color-bg: #f7f8f5;
-  --color-ok: #1b7a3a;
+  --color-surface: #ffffff;
+  --color-border: #7b8794;
+  --color-muted: #52606d;
+  --color-accent: #1b7a3a;
   --color-error: #b42318;
+  --touch-target: 44px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--color-text);
@@ -29,16 +33,118 @@ h1 {
   font-size: 1.5rem;
 }
 
-.status {
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.error {
+  margin: 0 0 1rem;
+  font-weight: 600;
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.button {
+  min-height: var(--touch-target);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-surface);
+  background: var(--color-accent);
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.button-secondary {
+  color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+.button-link {
+  width: 100%;
+  border-color: transparent;
+  color: var(--color-accent);
+  background: none;
+}
+
+.form {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.form label {
   font-weight: 600;
 }
 
-.status-ok {
-  color: var(--color-ok);
+/* 16px text keeps iOS from zooming in on focus. */
+.form input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  background: var(--color-surface);
 }
 
-.status-error {
-  color: var(--color-error);
+.form .error {
+  margin: 0;
+}
+
+.password-field {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.nav-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A long email is cut off instead of pushing the button off the screen. */
+.nav-user {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.nav .button {
+  flex-shrink: 0;
 }
 
 @media (min-width: 768px) {
@@ -46,6 +152,10 @@ h1 {
     max-width: 48rem;
     margin: 0 auto;
     padding: 2rem;
+  }
+
+  .auth {
+    max-width: 28rem;
   }
 
   h1 {

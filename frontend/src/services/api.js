@@ -60,7 +60,3 @@ export function login(credentials) {
 export function getMe(token) {
   return request('/auth/me', { token })
 }
-
-export function getHealth() {
-  return request('/health')
-}
