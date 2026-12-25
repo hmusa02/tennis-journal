@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
-import { getHealth, request } from './api'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getMe, login, register, request, setUnauthorizedHandler } from './api'
+
+const CREDENTIALS = { email: 'ana@example.com', password: 'tennis-demo' }
 
 function jsonResponse(status, body) {
   return new Response(body === undefined ? '' : JSON.stringify(body), { status })
@@ -11,13 +13,20 @@ function stubFetch(implementation) {
   return fetchMock
 }
 
+beforeEach(() => {
+  vi.stubEnv('VITE_API_URL', 'http://api.test/api')
+})
+
 describe('api.request', () => {
   it('calls VITE_API_URL + path and returns the parsed JSON', async () => {
-    vi.stubEnv('VITE_API_URL', 'http://api.test/api')
     const fetchMock = stubFetch(async () => jsonResponse(200, { status: 'ok' }))
 
-    await expect(getHealth()).resolves.toEqual({ status: 'ok' })
-    expect(fetchMock).toHaveBeenCalledWith('http://api.test/api/health')
+    await expect(request('/health')).resolves.toEqual({ status: 'ok' })
+    expect(fetchMock).toHaveBeenCalledWith('http://api.test/api/health', {
+      method: 'GET',
+      headers: {},
+      body: undefined,
+    })
   })
 
   it('falls back to /api when VITE_API_URL is empty', async () => {
@@ -25,13 +34,27 @@ describe('api.request', () => {
     const fetchMock = stubFetch(async () => jsonResponse(200, { status: 'ok' }))
 
     await request('/health')
-    expect(fetchMock).toHaveBeenCalledWith('/api/health')
+    expect(fetchMock).toHaveBeenCalledWith('/api/health', expect.anything())
+  })
+
+  it('returns null for an empty response', async () => {
+    stubFetch(async () => new Response(null, { status: 204 }))
+
+    await expect(request('/matches/1', { method: 'DELETE' })).resolves.toBeNull()
   })
 
   it("throws with the server's detail on an error response", async () => {
     stubFetch(async () => jsonResponse(503, { detail: 'Database unavailable' }))
 
     await expect(request('/health')).rejects.toThrow('Database unavailable')
+  })
+
+  it('throws with the messages of a 422', async () => {
+    stubFetch(async () =>
+      jsonResponse(422, { detail: [{ msg: 'Email is not valid' }, { msg: 'Password is too short' }] }),
+    )
+
+    await expect(request('/x')).rejects.toThrow('Email is not valid. Password is too short')
   })
 
   it('throws a generic message when the error body has no detail', async () => {
@@ -46,5 +69,64 @@ describe('api.request', () => {
     })
 
     await expect(request('/health')).rejects.toThrow('Could not reach the server')
+  })
+})
+
+describe('auth calls', () => {
+  it.each([
+    ['register', register, '/auth/register'],
+    ['login', login, '/auth/login'],
+  ])('%s posts the credentials as JSON, without a token', async (_name, call, path) => {
+    const fetchMock = stubFetch(async () => jsonResponse(200, {}))
+
+    await call(CREDENTIALS)
+
+    expect(fetchMock).toHaveBeenCalledWith(`http://api.test/api${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(CREDENTIALS),
+    })
+  })
+
+  it('getMe sends the bearer token', async () => {
+    const fetchMock = stubFetch(async () => jsonResponse(200, { id: 1 }))
+
+    await expect(getMe('abc')).resolves.toEqual({ id: 1 })
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://api.test/api/auth/me',
+      expect.objectContaining({ headers: { Authorization: 'Bearer abc' } }),
+    )
+  })
+})
+
+describe('401 handling', () => {
+  const handler = vi.fn()
+
+  beforeEach(() => {
+    handler.mockClear()
+    setUnauthorizedHandler(handler)
+  })
+
+  afterEach(() => setUnauthorizedHandler(() => {}))
+
+  it('calls the handler when a token is refused', async () => {
+    stubFetch(async () => jsonResponse(401, { detail: 'Invalid or expired token' }))
+
+    await expect(getMe('expired')).rejects.toThrow('Invalid or expired token')
+    expect(handler).toHaveBeenCalledOnce()
+  })
+
+  it('does not call the handler for a wrong password', async () => {
+    stubFetch(async () => jsonResponse(401, { detail: 'Invalid email or password' }))
+
+    await expect(login(CREDENTIALS)).rejects.toThrow('Invalid email or password')
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('does not call the handler for other errors', async () => {
+    stubFetch(async () => jsonResponse(503, { detail: 'Database unavailable' }))
+
+    await expect(getMe('abc')).rejects.toThrow('Database unavailable')
+    expect(handler).not.toHaveBeenCalled()
   })
 })
