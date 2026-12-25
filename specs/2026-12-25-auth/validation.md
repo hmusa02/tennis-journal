@@ -3,7 +3,7 @@
 The branch can be merged only when every box is checked. Boxes are ticked
 only for checks that were actually run (25 Dec 2026). The frontend checks
 were run in headless Chrome at 360px and 1280px against the real backend.
-The CI box waits for the pull request.
+The green CI run on the pull request was confirmed by the user.
 
 ## Spec and constitution
 
@@ -53,7 +53,7 @@ The CI box waits for the pull request.
 
 - [x] `pytest` passes locally.
 - [x] `npm test` and `npm run build` pass locally.
-- [ ] CI is green on the phase 3 pull request.
+- [x] CI is green on the phase 3 pull request.
 
 ## README
 

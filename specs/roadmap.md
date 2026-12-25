@@ -106,9 +106,9 @@ tables and the seeded rows in `psql`, including a match with two tags.
 
 ## Phase 3: Authentication
 
-**Status: done.** All local checks in
-[2026-12-25-auth/validation.md](2026-12-25-auth/validation.md) have passed;
-the CI check is ticked once the pull request is green.
+**Status: done.** All items in
+[2026-12-25-auth/validation.md](2026-12-25-auth/validation.md) are
+checked.
 
 **Goal:** a user can register, log in and log out, and protected routes and
 pages are closed to everyone else.
