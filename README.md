@@ -6,8 +6,9 @@ your notes. Built for the IT 502 course.
 
 The project is built in phases (see [specs/roadmap.md](specs/roadmap.md)).
 So far it has PostgreSQL in Docker with the six application tables
-(migrations and demo seed data), a FastAPI backend with a health check, and
-a React app that shows whether the API is up.
+(migrations and demo seed data), a FastAPI backend with email and password
+login, and a React app where you can register, log in and log out. The home
+page is still empty; matches come in the next phases.
 
 ## Prerequisites
 
@@ -47,6 +48,19 @@ python -m app.seed       # demo data (development only)
 uvicorn app.main:app --reload
 ```
 
+- **`JWT_SECRET`** in `backend/.env` signs the login tokens. It is required
+  and needs at least 32 characters. The example value works for local
+  development, but the app refuses to start with it when
+  `APP_ENV=production`. Generate your own with:
+
+  ```bash
+  python -c "import secrets; print(secrets.token_urlsafe(48))"
+  ```
+
+  If your `backend/.env` is from an earlier phase, add `JWT_SECRET` to it,
+  otherwise the backend, the migrations and the tests do not start. Changing
+  the secret logs everyone out.
+- `JWT_EXPIRE_MINUTES` is how long a login lasts (default 10080, 7 days).
 - `alembic upgrade head` applies all migrations. `alembic downgrade base`
   removes all tables again.
 - `python -m app.seed` adds a demo user with opponents, courts, tags and
@@ -56,7 +70,9 @@ uvicorn app.main:app --reload
 - Demo login: **demo@example.com** / **tennis-demo**
 - Health check: http://localhost:8000/api/health returns `{"status":"ok"}`,
   or 503 if the database is not reachable.
-- API docs (Swagger): http://localhost:8000/docs
+- API docs (Swagger): http://localhost:8000/docs. To call a protected
+  endpoint there, run `POST /api/auth/login`, copy the `access_token` from
+  the response, click **Authorize** and paste it.
 
 ### 3. Frontend (http://localhost:5173)
 
@@ -69,8 +85,10 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The page shows **API: ok** when the backend and
-the database are running, and an error message when they are not.
+Open http://localhost:5173. You are sent to the login page. Log in with the
+demo user above, or choose **Register** to create your own account (password:
+at least 8 characters, at most 72 bytes). You stay logged in until you log
+out or the token expires.
 
 ## Look at the data
 

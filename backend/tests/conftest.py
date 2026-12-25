@@ -11,8 +11,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 from app.database import get_db
 from app.main import app
+from app.models import User
+from app.security import create_access_token, hash_password
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+
+USER_PASSWORD = "forehand-winner"
 
 APPLICATION_TABLES = ("match_tags", "matches", "tags", "courts", "opponents", "users")
 
@@ -87,3 +91,22 @@ def client(test_session_factory: sessionmaker[Session]) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="session")
+def user_password_hash() -> str:
+    """Hashed once per session, because bcrypt is slow on purpose."""
+    return hash_password(USER_PASSWORD)
+
+
+@pytest.fixture
+def user(db: Session, user_password_hash: str) -> User:
+    user = User(email="ana@example.com", password_hash=user_password_hash)
+    db.add(user)
+    db.commit()
+    return user
+
+
+@pytest.fixture
+def auth_headers(user: User) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_access_token(user.id)}"}

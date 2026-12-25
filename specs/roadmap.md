@@ -38,7 +38,7 @@ Every `validation.md` includes at least:
 |----|------------------------------|-------------------------------|-------------|--------|
 | 1  | Constitution and skeleton    | `phase-01-skeleton`           | 25 Dec 2026 | done   |
 | 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 | done   |
-| 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 |        |
+| 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 |        |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |        |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |        |
@@ -105,6 +105,10 @@ checked.
 tables and the seeded rows in `psql`, including a match with two tags.
 
 ## Phase 3: Authentication
+
+**Status: done.** All items in
+[2026-12-25-auth/validation.md](2026-12-25-auth/validation.md) are
+checked.
 
 **Goal:** a user can register, log in and log out, and protected routes and
 pages are closed to everyone else.

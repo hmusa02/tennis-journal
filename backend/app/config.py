@@ -1,18 +1,24 @@
 from functools import cached_property
 
-from pydantic import field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# The public value in .env.example. Anyone could sign tokens with it.
+EXAMPLE_JWT_SECRET = "change-me-to-a-long-random-string"
 
 
 class Settings(BaseSettings):
     """Application settings, read from environment variables and backend/.env."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # Errors hide the input, so a refused JWT_SECRET never ends up in a log.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     app_env: str = "development"
     database_url: str
     test_database_url: str | None = None
     cors_origins: str = "http://localhost:5173"
+    jwt_secret: SecretStr = Field(min_length=32)
+    jwt_expire_minutes: int = Field(default=60 * 24 * 7, gt=0)
 
     @field_validator("cors_origins")
     @classmethod
@@ -20,6 +26,12 @@ class Settings(BaseSettings):
         if "*" in value:
             raise ValueError("CORS_ORIGINS must list explicit origins, never '*'")
         return value
+
+    @model_validator(mode="after")
+    def refuse_example_secret_in_production(self) -> "Settings":
+        if self.app_env == "production" and self.jwt_secret.get_secret_value() == EXAMPLE_JWT_SECRET:
+            raise ValueError("JWT_SECRET is still the example value; set a random one in production")
+        return self
 
     @cached_property
     def cors_origin_list(self) -> list[str]:
