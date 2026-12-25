@@ -44,7 +44,9 @@ really needs it, and only from the lists below unless the user agrees.
   belong to the current user. Otherwise the API returns **422**, the same as
   for an id that does not exist.
 - Only ORM queries. SQL is never built from strings.
-- Errors use FastAPI's standard shape: `{"detail": "..."}`.
+- Errors use FastAPI's standard shape: `{"detail": "..."}`. For a 422
+  `detail` is a list. Its `input` fields are removed, because they would
+  repeat a submitted password.
 - External services (Voyage, Anthropic) are reached through small wrapper
   functions injected as FastAPI dependencies, so tests replace them and never
   call the real APIs.
@@ -203,13 +205,18 @@ production database.
 
 - Register and login take JSON `{email, password}`. The password needs at
   least 8 characters and at most 72 bytes in UTF-8 (the bcrypt limit; bcrypt
-  refuses longer input instead of truncating it).
+  refuses longer input instead of truncating it). These rules apply to
+  register only: at login, a password that breaks them is just a wrong
+  password (401).
+- Login returns the same 401 for a wrong password and an unknown email.
 - `/api/health` runs `SELECT 1`. It returns 503 `{"detail": "Database
   unavailable"}` when the database does not answer.
 - Login returns `{"access_token": "...", "token_type": "bearer"}`.
 - Protected endpoints expect `Authorization: Bearer <token>`. The JWT is
   HS256, `sub` is the user id, and it expires after `JWT_EXPIRE_MINUTES`
-  (default 60).
+  (default 10080, which is 7 days, because there are no refresh tokens).
+- `JWT_SECRET` is required and has at least 32 characters. The example value
+  is refused when `APP_ENV=production`.
 - **Logout** is done by the client: it deletes the token. JWTs are stateless
   and there is no server-side logout endpoint or token denylist.
 - A duplicate name (opponent, court, tag) for the same user returns 409.
@@ -265,7 +272,8 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
     to repeat themselves, one small shared helper is fine. A generic store
     framework is not.
 - **Pages:**
-  - `/login`: login and register in one page with a toggle
+  - `/login`: login and register in one page with a toggle and a show/hide
+    password button; after success the user always lands on `/`
   - `/`: match list
   - `/matches/new` and `/matches/:id/edit`: one shared match form, with
     selects for opponent and court and checkboxes for tags
@@ -392,8 +400,10 @@ tennis-journal/
 │       ├── App.jsx             # routes + auth guard + nav
 │       ├── services/api.js     # the only place with HTTP calls
 │       ├── stores/             # authStore, matchStore, opponentStore, courtStore, tagStore
-│       ├── pages/              # AuthPage, MatchListPage, MatchFormPage,
-│       │                       # OpponentsPage, CourtsPage, TagsPage, AskPage
+│       ├── components/         # RequireAuth, NavBar
+│       ├── pages/              # AuthPage, HomePage (until phase 5), MatchListPage,
+│       │                       # MatchFormPage, OpponentsPage, CourtsPage, TagsPage,
+│       │                       # AskPage
 │       ├── styles.css
 │       └── **/*.test.jsx       # Vitest tests next to the code
 ├── automations/
@@ -434,7 +444,7 @@ TEST_DATABASE_URL=postgresql+psycopg://tennis:tennis@localhost:5433/tennis_journ
 CORS_ORIGINS=http://localhost:5173
 # phase 3
 JWT_SECRET=change-me-to-a-long-random-string
-JWT_EXPIRE_MINUTES=60
+JWT_EXPIRE_MINUTES=10080
 # phase 6
 REMINDER_API_KEY=change-me
 APP_TIMEZONE=Europe/Sarajevo
