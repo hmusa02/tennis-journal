@@ -22,10 +22,10 @@ Tennis Journal is a small student project (IT 502 course). Players log their ten
   - `plan.md`: numbered task groups, each ending in exactly one commit
   - `validation.md`: the checklist that decides whether the branch can be merged
 
-**Current state:** phases 1 to 4 are done; the Status column in `specs/roadmap.md` is the up-to-date list.
+**Current state:** phases 1 to 5 are done; the Status column in `specs/roadmap.md` is the up-to-date list.
 
-- **Exists:** PostgreSQL in Docker with the six tables, migrations and seed data; the backend with auth and full CRUD for opponents, courts, tags and matches; CI; a React app with login, register, logout and an empty home page.
-- **Not built yet:** the pages for matches, opponents, courts and tags (phase 5), n8n reminders (6), the MCP server (7), RAG (8) and deployment (9). Where this file or `specs/tech-stack.md` describes those, it is the design, not existing code.
+- **Exists:** PostgreSQL in Docker with the six tables, migrations and seed data; the backend with auth and full CRUD for opponents, courts, tags and matches; CI; a React app with login and the pages to list, add, edit and delete matches, opponents, courts and tags.
+- **Not built yet:** n8n reminders (phase 6), the MCP server (7), RAG (8) and deployment (9). Where this file or `specs/tech-stack.md` describes those, it is the design, not existing code.
 
 When a phase is finished, update this section in its last commit.
 
@@ -59,7 +59,7 @@ cd infra && terraform plan                           # infrastructure (from phas
 - **Status rule:** the server derives `status` from `score`: `played` if there is a score, `planned` if not. Clients never send `status`, and clearing the score turns the match back into `planned`.
 - **Logout** is client-side (delete the token). There is no server logout endpoint.
 - **External services** (Voyage, Anthropic) sit behind injectable dependencies. Tests override them and never call real APIs, SMTP or n8n.
-- **Frontend** (`frontend/src/`): every HTTP call goes through `services/api.js`, which adds the bearer token, parses JSON and throws with the server's `detail`. Zustand stores call `api.js`, and pages call the stores. A 401 anywhere logs the user out and redirects to `/login`.
+- **Frontend** (`frontend/src/`): every HTTP call goes through `services/api.js`, which adds the bearer token, parses JSON and throws with the server's `detail`. Zustand stores call `api.js`, and pages call the stores. The four list stores share `stores/createListStore.js`, which reloads the list after each change and empties it when the token changes. Forms use `useSave.js` for saving and field errors, and opponents, courts and tags share `components/ListPage.jsx`. A 401 anywhere logs the user out and redirects to `/login`.
 - **Tests** run against `TEST_DATABASE_URL`, a separate `tennis_journal_test` database. `conftest.py` must refuse to run if it equals `DATABASE_URL`. CI runs all tests on every pull request.
 - **Deployment:** Terraform (AWS EC2) plus Docker Compose and Caddy; every merge to `main` deploys and then checks `/api/health`.
 

@@ -8,8 +8,9 @@ The project is built in phases (see [specs/roadmap.md](specs/roadmap.md)).
 So far it has PostgreSQL in Docker with the six application tables
 (migrations and demo seed data), a FastAPI backend with email and password
 login and an API for opponents, courts, tags and matches, and a React app
-where you can register, log in and log out. The home page is still empty;
-the pages for matches come in the next phase.
+where you log in and keep your matches, opponents, courts and tags. Reminder
+emails, the MCP server and questions about your notes come in the next
+phases.
 
 ## Prerequisites
 
@@ -113,6 +114,20 @@ Open http://localhost:5173. You are sent to the login page. Log in with the
 demo user above, or choose **Register** to create your own account (password:
 at least 8 characters, at most 72 bytes). You stay logged in until you log
 out or the token expires.
+
+What you can do in the app:
+
+- **Matches** (the home page): all your matches, newest first, with a short
+  preview of the notes. Click a match to edit or delete it.
+- **Add match**: choose the opponent, court, date and any number of tags.
+  "+ New" adds a missing opponent, court or tag without leaving the form. A
+  match without a score is planned; with a score, like `6-4 3-6 7-6(5)`, it is
+  played.
+- **Opponents, Courts, Tags**: add, edit and delete. An opponent or court that
+  still has matches cannot be deleted.
+
+The app is made for phones first. To see that layout on a computer, open the
+browser's developer tools and choose a phone, or make the window narrow.
 
 ## Look at the data
 

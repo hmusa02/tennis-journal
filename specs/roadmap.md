@@ -40,7 +40,7 @@ Every `validation.md` includes at least:
 | 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 | done   |
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
-| 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |        |
+| 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |        |
 | 7  | MCP server                   | `phase-07-mcp`                | 5 Jan 2027  |        |
 | 8  | RAG                          | `phase-08-rag`                | 7 Jan 2027  |        |
@@ -152,6 +152,11 @@ add a planned match, add a score and watch it become played. Show that a
 second user gets 404 on the first user's match.
 
 ## Phase 5: Core frontend
+
+**Status: done.** All local checks in
+[2026-12-26-core-frontend/validation.md](2026-12-26-core-frontend/validation.md)
+are checked. The user's design approval and the CI run on the pull request
+are still open.
 
 **Goal:** React pages for all main entities, usable on a phone.
 
