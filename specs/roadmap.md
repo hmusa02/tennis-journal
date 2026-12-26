@@ -129,9 +129,9 @@ open `/` and get sent to `/login`, then log in again.
 
 ## Phase 4: Core backend
 
-**Status: done.** All local checks in
+**Status: done.** All items in
 [2026-12-26-core-backend/validation.md](2026-12-26-core-backend/validation.md)
-are checked. The CI run on the pull request is still open.
+are checked.
 
 **Goal:** validated and tested CRUD for opponents, courts, tags and matches.
 

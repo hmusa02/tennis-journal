@@ -4,6 +4,7 @@ The branch can be merged only when every box is checked. Boxes are ticked
 only for checks that were actually run (26 Dec 2026). The demo and the README
 steps were run in Swagger UI in headless Chrome, on a freshly migrated and
 seeded temporary database.
+The green CI run on the pull request was confirmed by the user.
 
 ## Spec and constitution
 
@@ -55,7 +56,7 @@ seeded temporary database.
 
 - [x] `pytest` passes locally.
 - [x] `npm test` and `npm run build` still pass locally.
-- [ ] CI is green on the phase 4 pull request.
+- [x] CI is green on the phase 4 pull request.
 
 ## README
 
