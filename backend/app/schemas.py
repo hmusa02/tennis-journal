@@ -1,4 +1,5 @@
-from datetime import datetime
+import re
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -9,6 +10,10 @@ from app.models import SURFACES
 PASSWORD_MIN_CHARACTERS = 8
 PASSWORD_MAX_BYTES = 72  # the bcrypt limit
 TAG_NAME_MAX_CHARACTERS = 30
+NOTES_MAX_CHARACTERS = 2000
+# One to five sets like 6-4 or 7-6(5). [0-9], because \d also matches other scripts' digits.
+SET_PATTERN = r"[0-9]{1,2}-[0-9]{1,2}(\([0-9]{1,2}\))?"
+SCORE_PATTERN = re.compile(rf"{SET_PATTERN}( {SET_PATTERN}){{0,4}}")
 MAX_ID = 2**31 - 1  # the PostgreSQL integer limit
 
 
@@ -43,6 +48,18 @@ def normalize_tag_name(name: str) -> str:
     return name
 
 
+def empty_to_none(text: str) -> str | None:
+    return text or None
+
+
+def check_score_format(score: str | None) -> str | None:
+    if score is not None and not SCORE_PATTERN.fullmatch(score):
+        raise PydanticCustomError(
+            "score_format", "Score must be one to five sets, for example 6-4 3-6 7-6(5)"
+        )
+    return score
+
+
 # EmailStr validates and trims; emails are stored and matched in lowercase.
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 NewPassword = Annotated[str, AfterValidator(check_password_length)]
@@ -59,6 +76,18 @@ TagName = Annotated[
     AfterValidator(normalize_tag_name),
 ]
 Surface = Literal[SURFACES]
+Score = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True),
+    AfterValidator(empty_to_none),
+    AfterValidator(check_score_format),
+]
+Notes = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, max_length=NOTES_MAX_CHARACTERS),
+    AfterValidator(refuse_nul),
+    AfterValidator(empty_to_none),
+]
 
 
 class RegisterRequest(BaseModel):
@@ -117,3 +146,27 @@ class TagResponse(BaseModel):
 
     id: int
     name: str
+
+
+class MatchRequest(BaseModel):
+    opponent_id: RowId
+    court_id: RowId
+    match_date: date
+    score: Score | None = None
+    notes: Notes | None = None
+    tag_ids: list[RowId] = []
+
+
+class MatchResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    match_date: date
+    score: str | None
+    notes: str | None
+    status: Literal["planned", "played"]
+    opponent: OpponentResponse
+    court: CourtResponse
+    tags: list[TagResponse]
+    created_at: datetime
+    updated_at: datetime
