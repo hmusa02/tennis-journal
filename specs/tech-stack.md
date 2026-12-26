@@ -33,6 +33,11 @@ really needs it, and only from the lists below unless the user agrees.
 - All endpoints live under `/api` and return JSON.
 - Pydantic schemas validate every request body. Responses use explicit
   response models, so a password hash never leaks.
+- From phase 4, business logic lives in `app/services/`. Routers only
+  translate HTTP into one service call. Services take the session and the
+  `user_id`, never import FastAPI, and raise their own errors, which
+  `main.py` turns into 404, 409 and 422. RAG calls the services directly; the
+  MCP server uses them through the REST API.
 - Settings come from environment variables through `pydantic-settings`.
   There are no secrets in code or in git.
 - CORS allows only the origins listed in `CORS_ORIGINS` (default
@@ -42,7 +47,10 @@ really needs it, and only from the lists below unless the user agrees.
   403, so the API does not reveal that it exists.
 - IDs sent in a request body (`opponent_id`, `court_id`, `tag_ids`) must
   belong to the current user. Otherwise the API returns **422**, the same as
-  for an id that does not exist.
+  for an id that does not exist. It uses the standard list shape, with the
+  field in `loc`.
+- Every id, in a path or a body, is an integer from 1 to 2147483647 (the
+  PostgreSQL `integer` limit). Anything else returns **422**.
 - Only ORM queries. SQL is never built from strings.
 - Errors use FastAPI's standard shape: `{"detail": "..."}`. For a 422
   `detail` is a list. Its `input` fields are removed, because they would
@@ -163,7 +171,8 @@ The full design, with every constraint name, is in
 
 **Score format:** one to five sets separated by single spaces. Each set is
 `games-games`, with an optional tiebreak in brackets. Example regex:
-`^\d{1,2}-\d{1,2}(\(\d{1,2}\))?( \d{1,2}-\d{1,2}(\(\d{1,2}\))?){0,4}$`.
+`^[0-9]{1,2}-[0-9]{1,2}(\([0-9]{1,2}\))?( [0-9]{1,2}-[0-9]{1,2}(\([0-9]{1,2}\))?){0,4}$`
+(`[0-9]`, because `\d` also accepts digits of other scripts).
 
 **Deleting:** an opponent or court that still has matches cannot be deleted
 (**409**). Deleting a tag removes it from its matches. Deleting a match
@@ -224,8 +233,11 @@ production database.
   tag_ids?}`. Match response: `{id, match_date, score, notes, status,
   opponent: {id, name}, court: {id, name, surface}, tags: [{id, name}],
   created_at, updated_at}`.
-- The match list is sorted by `match_date` descending, newest first. The
-  opponent, court and tag lists are sorted by name.
+- PUT replaces the whole item. In a match, a missing `score` or `notes`
+  becomes `null` and missing `tag_ids` removes all tags.
+- The match list is sorted by `match_date` descending, newest first, then by
+  `id` descending. The opponent, court and tag lists are sorted by name,
+  ignoring case.
 - `/api/reminders/tomorrow` (phase 6) needs the header `X-API-Key` equal to
   `REMINDER_API_KEY`, compared in constant time. It returns tomorrow's
   planned matches (in `APP_TIMEZONE`) across all users, each with the
@@ -379,6 +391,10 @@ tennis-journal/
 │   │   ├── schemas.py          # Pydantic request/response models
 │   │   ├── security.py         # hashing, JWT, get_current_user
 │   │   ├── seed.py             # development seed data
+│   │   ├── services/           # business logic (phase 4)
+│   │   │   ├── errors.py, common.py
+│   │   │   ├── opponents.py, courts.py, tags.py
+│   │   │   └── matches.py
 │   │   ├── rag.py              # embeddings, retrieval, Claude call (phase 8)
 │   │   ├── reindex.py          # rebuild missing embeddings (phase 8)
 │   │   └── routers/

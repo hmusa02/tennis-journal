@@ -133,6 +133,8 @@ open `/` and get sent to `/login`, then log in again.
 
 - Routers for `/api/opponents`, `/api/courts`, `/api/tags` and
   `/api/matches`, as in the API table in `tech-stack.md`.
+- A services layer (`app/services/`) with the business logic, which phases 7
+  (through the API) and 8 build on.
 - Matches take `opponent_id`, `court_id` and `tag_ids`, return nested
   opponent, court and tags, and follow the status rule.
 - Ownership on every query (404 for another user's row, 422 for another
