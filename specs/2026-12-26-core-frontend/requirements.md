@@ -103,7 +103,8 @@ All of them need a logged-in user. An unknown path still goes to `/`.
 
 - The answers are "Delete" and "Cancel". While deleting, both are disabled.
 - An opponent or court with matches stays in the list, and its row shows the
-  server's message: "This opponent has matches and cannot be deleted".
+  server's message: "This opponent has matches and cannot be deleted". "Close"
+  brings the buttons back.
 
 ## API client and stores
 

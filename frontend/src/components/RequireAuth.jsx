@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
+import LoadError from './LoadError'
 import NavBar from './NavBar'
 
 // Guards every protected page. A refused token logs the user out (see
@@ -25,12 +26,7 @@ export default function RequireAuth() {
   if (error) {
     return (
       <main className="page">
-        <p role="alert" className="error">
-          {error}
-        </p>
-        <button type="button" className="button" onClick={load}>
-          Try again
-        </button>
+        <LoadError message={error} onRetry={load} />
       </main>
     )
   }
