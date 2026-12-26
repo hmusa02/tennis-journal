@@ -46,7 +46,7 @@ cd infra && terraform plan                           # infrastructure (phase 9)
 
 ## Architecture and invariants
 
-- **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, later `reminders` and `ask`) sit on top of SQLAlchemy models, Pydantic schemas and `security.py`. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
+- **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, later `reminders` and `ask`) sit on top of Pydantic schemas, `security.py`, SQLAlchemy models and, from phase 4, a services layer (`services/`). Services hold the business logic: they take the session and `user_id`, never import FastAPI, and raise errors that `main.py` turns into 404, 409 and 422. New routers only call one service function per request. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
 - **Data model:** six tables: `users`, `opponents`, `courts`, `matches`, `tags`, `match_tags`. `note_embeddings` is a RAG helper table. Opponents, courts and tags belong to a user.
 - **Ownership:** every query on opponents, courts, tags and matches filters by `current_user.id`. Another user's row returns **404**, not 403. Another user's ids in a request body return **422**.
 - **Status rule:** the server derives `status` from `score`: `played` if there is a score, `planned` if not. Clients never send `status`, and clearing the score turns the match back into `planned`.

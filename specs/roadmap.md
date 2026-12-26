@@ -39,7 +39,7 @@ Every `validation.md` includes at least:
 | 1  | Constitution and skeleton    | `phase-01-skeleton`           | 25 Dec 2026 | done   |
 | 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 | done   |
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
-| 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 |        |
+| 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |        |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |        |
 | 7  | MCP server                   | `phase-07-mcp`                | 5 Jan 2027  |        |
@@ -128,6 +128,10 @@ pages are closed to everyone else.
 open `/` and get sent to `/login`, then log in again.
 
 ## Phase 4: Core backend
+
+**Status: done.** All local checks in
+[2026-12-26-core-backend/validation.md](2026-12-26-core-backend/validation.md)
+are checked. The CI run on the pull request is still open.
 
 **Goal:** validated and tested CRUD for opponents, courts, tags and matches.
 
