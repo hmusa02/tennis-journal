@@ -79,12 +79,14 @@ export function getMe(token) {
 
 // The same five calls for opponents, courts, tags and matches.
 function resource(path) {
+  // An id can come from the address bar, so it must stay one part of the path.
+  const itemPath = (id) => `${path}/${encodeURIComponent(id)}`
   return {
     list: (token) => request(path, { token }),
-    get: (token, id) => request(`${path}/${id}`, { token }),
+    get: (token, id) => request(itemPath(id), { token }),
     create: (token, body) => request(path, { method: 'POST', body, token }),
-    update: (token, id, body) => request(`${path}/${id}`, { method: 'PUT', body, token }),
-    remove: (token, id) => request(`${path}/${id}`, { method: 'DELETE', token }),
+    update: (token, id, body) => request(itemPath(id), { method: 'PUT', body, token }),
+    remove: (token, id) => request(itemPath(id), { method: 'DELETE', token }),
   }
 }
 

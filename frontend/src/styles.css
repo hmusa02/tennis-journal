@@ -41,6 +41,11 @@ body {
   margin: 0;
 }
 
+/* A focused field never hides behind the tab bar. */
+html {
+  scroll-padding-bottom: calc(var(--tab-bar-height) + var(--space-6));
+}
+
 h1,
 h2,
 p {
@@ -74,6 +79,17 @@ h2 {
 /* Keeps the end of the page above the tab bar. */
 .topbar ~ .page {
   padding-bottom: calc(var(--tab-bar-height) + var(--space-6) + env(safe-area-inset-bottom));
+}
+
+/* The same height as a header with a button, so titles do not jump. */
+.page > h1 {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
+.page > a.button {
+  justify-self: start;
 }
 
 .card {
@@ -170,6 +186,7 @@ h2 {
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--space-1);
 }
 
@@ -298,6 +315,198 @@ h2 {
 
 .surface-carpet {
   background: #7a4e9e;
+}
+
+/* Matches */
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+}
+
+.empty .button {
+  margin-top: var(--space-4);
+}
+
+.match-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+.match-card:hover {
+  border-color: var(--color-accent);
+}
+
+.match-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.match-line time {
+  color: var(--color-muted);
+}
+
+.match-opponent {
+  min-width: 0;
+}
+
+.match-score {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-court);
+}
+
+.match-court {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.match-notes {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--color-muted);
+}
+
+.badge,
+.tag {
+  padding: 0.125rem var(--space-3);
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.badge {
+  font-weight: 700;
+}
+
+.badge-planned {
+  background: var(--color-ball);
+}
+
+.badge-played {
+  color: var(--color-court);
+  background: var(--color-court-tint);
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
+
+/* Match form */
+
+/* The <form> itself is empty: its fields point to it (see MatchForm.jsx). */
+.form > form:empty {
+  display: none;
+}
+
+.match-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* A select with "+ New" beside it; the opened form gets its own line. */
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pick .field {
+  flex: 1 1 10rem;
+}
+
+/* Level with the select, below the label. */
+.pick > .quick-add-button {
+  margin-top: calc(1.5rem + var(--space-1));
+}
+
+.quick-add {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-court-tint);
+}
+
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tag-picker legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: 600;
+}
+
+.tag-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.tag-option:has(:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-court-tint);
+}
+
+.tag-option input {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.danger-zone {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
 }
 
 /* Login page */
@@ -436,7 +645,8 @@ h2 {
     padding: var(--space-6);
   }
 
-  .item-fields {
+  .item-fields,
+  .match-fields {
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     grid-template-columns: none;

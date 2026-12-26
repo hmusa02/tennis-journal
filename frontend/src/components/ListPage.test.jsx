@@ -133,6 +133,7 @@ describe.each(PAGES)('$title page', ({ title, singular, Page, resource, extra })
     const input = form(`Add ${singular}`).getByLabelText('Name')
     expect(input).toBeInvalid()
     expect(input).toHaveAccessibleDescription('Too long')
+    expect(input).toHaveFocus()
   })
 
   it('edits one row at a time and saves it', async () => {

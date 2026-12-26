@@ -90,7 +90,7 @@ All of them need a logged-in user. An unknown path still goes to `/`.
 | Empty    | what is missing and what to do, for example "No matches yet" with "Add your first match" |
 | Error    | the message and "Try again"                                             |
 | Saving   | the button is disabled and says "Saving…", so a double tap saves once   |
-| Invalid  | the server's message under the field it belongs to; everything typed stays |
+| Invalid  | the server's message under the field it belongs to, which gets the focus; everything typed stays |
 | Conflict | 409 for a taken name: the server's message in the form                  |
 
 **Deleting** always asks first, in place of the buttons of that row or form:
@@ -157,6 +157,7 @@ each surface.
   content.
 - From 768px: the same links are in the top bar, and there is no bottom bar.
 - The current page is marked, also for screen readers.
+- A new page opens at the top; the browser's back button keeps the position.
 
 **Layout and accessibility**
 

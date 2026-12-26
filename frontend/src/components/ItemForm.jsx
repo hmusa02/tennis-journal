@@ -5,7 +5,16 @@ import { SURFACES } from './Surface'
 
 // Adds or edits an opponent, a court (withSurface) or a tag. `onSave` gets the
 // request body and throws when the server refuses it.
-export default function ItemForm({ label, item, withSurface, submitLabel, autoFocus, onSave, onCancel }) {
+export default function ItemForm({
+  label,
+  nameLabel = 'Name',
+  item,
+  withSurface,
+  submitLabel,
+  autoFocus,
+  onSave,
+  onCancel,
+}) {
   const [name, setName] = useState(item?.name ?? '')
   const [surface, setSurface] = useState(item?.surface ?? '')
   const { saving, fieldErrors, formError, handleSubmit } = useSave(
@@ -21,7 +30,7 @@ export default function ItemForm({ label, item, withSurface, submitLabel, autoFo
     <form className="form" aria-label={label} onSubmit={handleSubmit}>
       <div className="item-fields">
         <Field
-          label="Name"
+          label={nameLabel}
           autoComplete="off"
           autoFocus={autoFocus}
           required
