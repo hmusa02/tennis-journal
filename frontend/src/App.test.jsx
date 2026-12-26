@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { AUTH_STORAGE_KEY, useAuthStore } from './stores/authStore'
@@ -9,6 +9,8 @@ const OK_RESPONSES = {
   '/api/auth/me': [200, USER],
   '/api/auth/login': [200, { access_token: 'new-token' }],
   '/api/auth/register': [201, USER],
+  '/api/matches': [200, []],
+  '/api/tags': [200, []],
 }
 
 // Uses the real store and api.js; only fetch is replaced. A response is
@@ -22,7 +24,13 @@ function stubServer(responses = {}) {
 }
 
 function CurrentPath() {
-  return <p data-testid="path">{useLocation().pathname}</p>
+  const navigate = useNavigate()
+  return (
+    <>
+      <p data-testid="path">{useLocation().pathname}</p>
+      <button onClick={() => navigate(-1)}>Browser back</button>
+    </>
+  )
 }
 
 function renderAt(path) {
@@ -50,6 +58,7 @@ beforeEach(() => {
   useAuthStore.getState().logout()
   localStorage.clear()
   stubServer()
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 })
 
 describe('logged out', () => {
@@ -91,7 +100,35 @@ describe('logged in', () => {
     expect(screen.queryByText('No matches yet')).not.toBeInTheDocument()
 
     await findHome()
-    expect(screen.getByRole('navigation')).toHaveTextContent(USER.email)
+    expect(screen.getByRole('banner')).toHaveTextContent(USER.email)
+  })
+
+  it('links to the four lists and marks the current one', async () => {
+    renderAt('/')
+    await findHome()
+
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Matches', '/'],
+      ['Opponents', '/opponents'],
+      ['Courts', '/courts'],
+      ['Tags', '/tags'],
+    ])
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['page', null, null, null])
+  })
+
+  it('a new page starts at the top, and going back keeps the position', async () => {
+    renderAt('/')
+    await findHome()
+    window.scrollTo.mockClear()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Tags' }))
+    await screen.findByText(/no tags yet/i)
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Browser back' }))
+    await findHome()
+    expect(window.scrollTo).toHaveBeenCalledOnce()
   })
 
   it.each(['/login', '/unknown'])('%s redirects to the home page', async (start) => {

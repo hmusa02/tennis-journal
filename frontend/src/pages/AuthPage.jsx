@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { BallIcon } from '../components/icons'
 import { useAuthStore } from '../stores/authStore'
 
 const MODES = {
@@ -56,47 +57,56 @@ export default function AuthPage() {
 
   return (
     <main className="page auth">
-      <h1>Tennis Journal</h1>
-      <form className="form" onSubmit={handleSubmit}>
+      <h1 className="auth-title">
+        <BallIcon />
+        Tennis Journal
+      </h1>
+      <form className="card form" onSubmit={handleSubmit}>
         <h2>{text.title}</h2>
 
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-
-        <label htmlFor="password">Password</label>
-        <div className="password-field">
+        <div className="field">
+          <label htmlFor="email">Email</label>
           <input
-            id="password"
-            type={passwordVisible ? 'text' : 'password'}
-            autoComplete={text.passwordAutoComplete}
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-describedby={mode === 'register' ? 'password-hint' : undefined}
+            id="email"
+            className="input"
+            type="email"
+            autoComplete="email"
             required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
           />
-          <button
-            type="button"
-            className="button button-secondary"
-            aria-label={passwordVisible ? 'Hide password' : 'Show password'}
-            onClick={() => setPasswordVisible(!passwordVisible)}
-          >
-            {passwordVisible ? 'Hide' : 'Show'}
-          </button>
         </div>
-        {mode === 'register' && (
-          <p id="password-hint" className="hint">
-            At least 8 characters
-          </p>
-        )}
+
+        <div className="field">
+          <label htmlFor="password">Password</label>
+          <div className="password-field">
+            <input
+              id="password"
+              className="input"
+              type={passwordVisible ? 'text' : 'password'}
+              autoComplete={text.passwordAutoComplete}
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby={mode === 'register' ? 'password-hint' : undefined}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button
+              type="button"
+              className="button button-secondary"
+              aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+              onClick={() => setPasswordVisible(!passwordVisible)}
+            >
+              {passwordVisible ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          {mode === 'register' && (
+            <p id="password-hint" className="hint">
+              At least 8 characters
+            </p>
+          )}
+        </div>
 
         {error && (
           <p role="alert" className="error">

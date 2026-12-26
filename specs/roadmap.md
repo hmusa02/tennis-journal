@@ -40,7 +40,7 @@ Every `validation.md` includes at least:
 | 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 | done   |
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
-| 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |        |
+| 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |        |
 | 7  | MCP server                   | `phase-07-mcp`                | 5 Jan 2027  |        |
 | 8  | RAG                          | `phase-08-rag`                | 7 Jan 2027  |        |
@@ -153,15 +153,23 @@ second user gets 404 on the first user's match.
 
 ## Phase 5: Core frontend
 
+**Status: done.** All local checks in
+[2026-12-26-core-frontend/validation.md](2026-12-26-core-frontend/validation.md)
+are checked. The user's design approval and the CI run on the pull request
+are still open.
+
 **Goal:** React pages for all main entities, usable on a phone.
 
 - `opponentStore`, `courtStore`, `tagStore` and `matchStore`, and their calls
   in `api.js`.
-- `MatchListPage` (newest first, status badge, opponent, court, surface and
-  tags), `MatchFormPage` for add and edit (selects for opponent and court,
+- `MatchListPage` (newest first, status badge, opponent, court, surface, tags
+  and a two-line notes preview), `MatchFormPage` for add and edit (selects for opponent and court,
   checkboxes for tags, delete with a confirmation step), and
   `OpponentsPage`, `CourtsPage` and `TagsPage` with a list and an inline
   form.
+- The match form can add a missing opponent, court or tag in place.
+- One look for the whole app: court green and ball yellow, with a bottom tab
+  bar on phones.
 - Loading, error and empty states on every page, API validation messages
   shown next to the right fields, mobile-first layout from 360px with 44px
   touch targets.
