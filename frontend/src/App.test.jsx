@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -91,7 +91,21 @@ describe('logged in', () => {
     expect(screen.queryByText('No matches yet')).not.toBeInTheDocument()
 
     await findHome()
-    expect(screen.getByRole('navigation')).toHaveTextContent(USER.email)
+    expect(screen.getByRole('banner')).toHaveTextContent(USER.email)
+  })
+
+  it('links to the four lists and marks the current one', async () => {
+    renderAt('/')
+    await findHome()
+
+    const links = within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link')
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Matches', '/'],
+      ['Opponents', '/opponents'],
+      ['Courts', '/courts'],
+      ['Tags', '/tags'],
+    ])
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['page', null, null, null])
   })
 
   it.each(['/login', '/unknown'])('%s redirects to the home page', async (start) => {
