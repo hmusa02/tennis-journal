@@ -4,6 +4,8 @@ The branch can be merged only when every box is checked. Boxes are ticked
 only for checks that were actually run (26 Dec 2026). The browser checks were
 run in headless Chrome at 360px and 1280px, against the real backend on a
 freshly migrated and seeded temporary database.
+The design approval and the green CI run on the pull request were confirmed by
+the user.
 
 ## Spec and constitution
 
@@ -56,14 +58,17 @@ freshly migrated and seeded temporary database.
       1280px the links are in the top bar.
 - [x] The whole match flow works with the keyboard only, with a visible
       focus.
-- [ ] The user looked at the design on a phone-width and a desktop screen and
+- [x] The user looked at the design on a phone-width and a desktop screen and
       accepted it.
+
+**Still to do in phase 9:** check the bottom tab bar and the date field on a
+real iPhone, once there is a public URL. It does not block this phase.
 
 ## Tests and CI
 
 - [x] `npm test` and `npm run build` pass locally.
 - [x] `pytest` still passes locally.
-- [ ] CI is green on the phase 5 pull request.
+- [x] CI is green on the phase 5 pull request.
 
 ## README
 

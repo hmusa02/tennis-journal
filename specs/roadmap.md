@@ -153,10 +153,9 @@ second user gets 404 on the first user's match.
 
 ## Phase 5: Core frontend
 
-**Status: done.** All local checks in
+**Status: done.** All items in
 [2026-12-26-core-frontend/validation.md](2026-12-26-core-frontend/validation.md)
-are checked. The user's design approval and the CI run on the pull request
-are still open.
+are checked.
 
 **Goal:** React pages for all main entities, usable on a phone.
 
@@ -253,6 +252,8 @@ clay?". The answer cites the matching clay matches, and the links open them.
 - n8n and RAG work against the deployed app: the reminder workflow is
   imported into the production n8n, and the AI keys are in the production
   `.env`.
+- A check of the app on a real iPhone at the public URL, left over from
+  phase 5: the bottom tab bar and the date field.
 - README section: `terraform init`, `plan`, `apply`, `destroy`, and which
   GitHub Secrets to set.
 
