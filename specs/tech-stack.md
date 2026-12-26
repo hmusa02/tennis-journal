@@ -275,7 +275,8 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 
 - **All HTTP calls live in `src/services/api.js`.** Components and stores
   never call `fetch` directly. `api.js` adds the token, parses JSON and
-  throws an error with the server's `detail` message.
+  throws an error with the server's `detail` message. For a 422 the error
+  also has `fields`, a message per field, so forms can show it in place.
 - **Zustand stores:**
   - `authStore` holds the token and user, plus `login`, `register` and
     `logout`. Only the token is persisted to `localStorage`.
@@ -283,12 +284,17 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
     items with `loading` and `error`, plus the CRUD actions. If they start
     to repeat themselves, one small shared helper is fine. A generic store
     framework is not.
+  - Lists are loaded when a page opens and again after each change. The
+    server does the sorting.
+  - The list stores are emptied when the token changes, so one user never
+    sees another user's data on the same device.
 - **Pages:**
   - `/login`: login and register in one page with a toggle and a show/hide
     password button; after success the user always lands on `/`
   - `/`: match list
   - `/matches/new` and `/matches/:id/edit`: one shared match form, with
-    selects for opponent and court and checkboxes for tags
+    selects for opponent and court and checkboxes for tags; a "+ New" button
+    adds a missing opponent, court or tag without leaving the form
   - `/opponents`, `/courts`, `/tags`: one page each, with a list and an
     inline add/edit form
   - `/ask` (phase 8): a question box, the answer and its sources, which link
@@ -301,6 +307,11 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 - **Mobile-first CSS:** base styles target about 360px wide screens, with
   `min-width` media queries for larger screens. Touch targets are at least
   44px.
+- **Design:** court green and ball yellow on a light background, defined as
+  CSS variables in `styles.css`. Phones have a tab bar at the bottom; from
+  768px the links are in the top bar. Text contrast is at least 4.5:1, and
+  colour is never the only signal.
+- **Deleting** always asks for confirmation, inside the page.
 - Never use `dangerouslySetInnerHTML`. This matters because the token is in
   `localStorage`, an accepted trade-off for a student project.
 
@@ -415,8 +426,10 @@ tennis-journal/
 │       ├── main.jsx
 │       ├── App.jsx             # routes + auth guard + nav
 │       ├── services/api.js     # the only place with HTTP calls
-│       ├── stores/             # authStore, matchStore, opponentStore, courtStore, tagStore
-│       ├── components/         # RequireAuth, NavBar
+│       ├── stores/             # authStore, matchStore, opponentStore, courtStore, tagStore,
+│       │                       # createListStore (shared by the last four)
+│       ├── components/         # RequireAuth, NavBar, and from phase 5 the shared list page,
+│       │                       # forms, match card and delete confirmation
 │       ├── pages/              # AuthPage, HomePage (until phase 5), MatchListPage,
 │       │                       # MatchFormPage, OpponentsPage, CourtsPage, TagsPage,
 │       │                       # AskPage

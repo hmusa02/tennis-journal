@@ -162,6 +162,9 @@ second user gets 404 on the first user's match.
   checkboxes for tags, delete with a confirmation step), and
   `OpponentsPage`, `CourtsPage` and `TagsPage` with a list and an inline
   form.
+- The match form can add a missing opponent, court or tag in place.
+- One look for the whole app: court green and ball yellow, with a bottom tab
+  bar on phones.
 - Loading, error and empty states on every page, API validation messages
   shown next to the right fields, mobile-first layout from 360px with 44px
   touch targets.
