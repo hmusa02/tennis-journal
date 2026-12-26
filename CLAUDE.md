@@ -22,9 +22,16 @@ Tennis Journal is a small student project (IT 502 course). Players log their ten
   - `plan.md`: numbered task groups, each ending in exactly one commit
   - `validation.md`: the checklist that decides whether the branch can be merged
 
-No application code exists yet. Work one phase at a time, in order, and never merge two phases into one. For each phase: branch `phase-NN-<name>` from an up-to-date `main`, write the phase spec folder first (its own commit), then work through `plan.md` one task group at a time, with tests, one local commit per group. The branch is ready to merge only when every item in `validation.md` is checked. Keep every phase as simple as its requirement allows. If an implementation needs to differ from the specs, update the spec in the same change.
+**Current state:** phases 1 to 4 are done; the Status column in `specs/roadmap.md` is the up-to-date list.
 
-## Commands (once the phases exist)
+- **Exists:** PostgreSQL in Docker with the six tables, migrations and seed data; the backend with auth and full CRUD for opponents, courts, tags and matches; CI; a React app with login, register, logout and an empty home page.
+- **Not built yet:** the pages for matches, opponents, courts and tags (phase 5), n8n reminders (6), the MCP server (7), RAG (8) and deployment (9). Where this file or `specs/tech-stack.md` describes those, it is the design, not existing code.
+
+When a phase is finished, update this section in its last commit.
+
+Work one phase at a time, in order, and never merge two phases into one. For each phase: branch `phase-NN-<name>` from an up-to-date `main`, write the phase spec folder first (its own commit), then work through `plan.md` one task group at a time, with tests, one local commit per group. The branch is ready to merge only when every item in `validation.md` is checked. Keep every phase as simple as its requirement allows. If an implementation needs to differ from the specs, update the spec in the same change.
+
+## Commands
 
 ```bash
 cp .env.example .env && docker compose up -d        # PostgreSQL (+ test DB via db/init.sql, + n8n from phase 6)
@@ -40,13 +47,13 @@ pytest tests/test_matches.py::test_name -v           # single test
 cd frontend && npm run dev                           # Vite on :5173
 cd frontend && npm test                              # Vitest
 
-cd mcp_server && pytest                              # MCP tests (phase 7)
-cd infra && terraform plan                           # infrastructure (phase 9)
+cd mcp_server && pytest                              # MCP tests (from phase 7)
+cd infra && terraform plan                           # infrastructure (from phase 9)
 ```
 
 ## Architecture and invariants
 
-- **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, later `reminders` and `ask`) sit on top of SQLAlchemy models, Pydantic schemas and `security.py`. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
+- **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, later `reminders` and `ask`) sit on top of Pydantic schemas, `security.py`, SQLAlchemy models and, from phase 4, a services layer (`services/`). Services hold the business logic: they take the session and `user_id`, never import FastAPI, and raise errors that `main.py` turns into 404, 409 and 422. New routers only call one service function per request. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
 - **Data model:** six tables: `users`, `opponents`, `courts`, `matches`, `tags`, `match_tags`. `note_embeddings` is a RAG helper table. Opponents, courts and tags belong to a user.
 - **Ownership:** every query on opponents, courts, tags and matches filters by `current_user.id`. Another user's row returns **404**, not 403. Another user's ids in a request body return **422**.
 - **Status rule:** the server derives `status` from `score`: `played` if there is a score, `planned` if not. Clients never send `status`, and clearing the score turns the match back into `planned`.

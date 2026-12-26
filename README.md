@@ -7,8 +7,9 @@ your notes. Built for the IT 502 course.
 The project is built in phases (see [specs/roadmap.md](specs/roadmap.md)).
 So far it has PostgreSQL in Docker with the six application tables
 (migrations and demo seed data), a FastAPI backend with email and password
-login, and a React app where you can register, log in and log out. The home
-page is still empty; matches come in the next phases.
+login and an API for opponents, courts, tags and matches, and a React app
+where you can register, log in and log out. The home page is still empty;
+the pages for matches come in the next phase.
 
 ## Prerequisites
 
@@ -73,6 +74,29 @@ uvicorn app.main:app --reload
 - API docs (Swagger): http://localhost:8000/docs. To call a protected
   endpoint there, run `POST /api/auth/login`, copy the `access_token` from
   the response, click **Authorize** and paste it.
+
+#### Try the API in Swagger
+
+`/api/opponents`, `/api/courts`, `/api/tags` and `/api/matches` each have
+list, create, get, update (`PUT`) and delete. Everyone sees only their own
+data. With the demo user authorized, open an endpoint, click **Try it out**,
+fill in the body and click **Execute**:
+
+1. `POST /api/opponents` with `{"name": "Ivana"}`, `POST /api/courts` with
+   `{"name": "Training Court", "surface": "hard"}`, and `POST /api/tags`
+   with `{"name": "evening"}`. Note the `id` in each response.
+2. `POST /api/matches` with those ids:
+
+   ```json
+   {"opponent_id": 5, "court_id": 5, "match_date": "2027-01-15", "tag_ids": [6]}
+   ```
+
+   The match is `planned`, because it has no score.
+3. `PUT /api/matches/{match_id}` with the same body plus
+   `"score": "6-4 3-6 7-6(5)"`. The match is now `played`. `PUT` replaces the
+   whole match, so anything you leave out (score, notes, tags) is cleared.
+4. `DELETE /api/opponents/{opponent_id}` returns 409 as long as the opponent
+   has a match.
 
 ### 3. Frontend (http://localhost:5173)
 

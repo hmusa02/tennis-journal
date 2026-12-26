@@ -39,7 +39,7 @@ Every `validation.md` includes at least:
 | 1  | Constitution and skeleton    | `phase-01-skeleton`           | 25 Dec 2026 | done   |
 | 2  | Database schema              | `phase-02-database`           | 27 Dec 2026 | done   |
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
-| 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 |        |
+| 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  |        |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |        |
 | 7  | MCP server                   | `phase-07-mcp`                | 5 Jan 2027  |        |
@@ -129,10 +129,16 @@ open `/` and get sent to `/login`, then log in again.
 
 ## Phase 4: Core backend
 
+**Status: done.** All items in
+[2026-12-26-core-backend/validation.md](2026-12-26-core-backend/validation.md)
+are checked.
+
 **Goal:** validated and tested CRUD for opponents, courts, tags and matches.
 
 - Routers for `/api/opponents`, `/api/courts`, `/api/tags` and
   `/api/matches`, as in the API table in `tech-stack.md`.
+- A services layer (`app/services/`) with the business logic, which phases 7
+  (through the API) and 8 build on.
 - Matches take `opponent_id`, `court_id` and `tag_ids`, return nested
   opponent, court and tags, and follow the status rule.
 - Ownership on every query (404 for another user's row, 422 for another
