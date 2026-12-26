@@ -45,8 +45,10 @@ All of them need a logged-in user. An unknown path still goes to `/`.
 ### Match list
 
 - One card per match: date (`15 Jan 2027`), a "Planned" or "Played" badge,
-  the opponent, the score if there is one, the court with its surface, and
-  the tags.
+  the opponent, the score if there is one, the court with its surface, the
+  tags, and a preview of the notes if there are any.
+- The preview is at most two lines and ends with an ellipsis when the notes
+  are longer. Line breaks in the notes count as spaces there.
 - The whole card is a link to the edit form.
 
 ### Match form
@@ -173,6 +175,8 @@ each surface.
 - **Delete confirmation is part of the page**, not `window.confirm` or a
   modal. It looks like the rest of the app, works on every phone and is easy
   to test.
+- **Notes preview on the match list** (asked for by the user). It is cut off
+  with CSS, so it fits two lines on every screen width.
 - **Validation rules stay on the server**, as in phase 3. The browser only
   checks that required fields are filled in.
 - **One shared list page component** for opponents, courts and tags, because

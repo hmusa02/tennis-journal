@@ -157,8 +157,8 @@ second user gets 404 on the first user's match.
 
 - `opponentStore`, `courtStore`, `tagStore` and `matchStore`, and their calls
   in `api.js`.
-- `MatchListPage` (newest first, status badge, opponent, court, surface and
-  tags), `MatchFormPage` for add and edit (selects for opponent and court,
+- `MatchListPage` (newest first, status badge, opponent, court, surface, tags
+  and a two-line notes preview), `MatchFormPage` for add and edit (selects for opponent and court,
   checkboxes for tags, delete with a confirmation step), and
   `OpponentsPage`, `CourtsPage` and `TagsPage` with a list and an inline
   form.

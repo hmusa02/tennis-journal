@@ -24,6 +24,8 @@ only for checks that were actually run.
 
 - [ ] The list shows date, status, opponent, score, court, surface and tags,
       newest first.
+- [ ] A match with notes shows a preview of at most two lines, cut off with
+      an ellipsis; a match without notes shows none.
 - [ ] A match can be added with an opponent and court from the lists and
       several tags.
 - [ ] A new user can add a first match without leaving the match form.

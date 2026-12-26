@@ -71,7 +71,7 @@ Commit: `Add opponents, courts and tags pages`
   - `dates.test.js`: today is the local date just before and after midnight;
     a date is shown as the same day in every timezone
   - `MatchListPage.test.jsx`: loading, empty, error; a card with and without
-    score and tags; the order from the server is kept; the link to the form
+    score, tags and notes preview; the order from the server is kept; the link to the form
   - `MatchFormPage.test.jsx`:
     - add: today as the date, the full body, several tags, back to `/`
     - edit: filled in from the match; clearing score, notes and tags sends
