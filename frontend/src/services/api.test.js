@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMe, login, register, request, setUnauthorizedHandler } from './api'
+import {
+  courts,
+  getMe,
+  login,
+  matches,
+  opponents,
+  register,
+  request,
+  setUnauthorizedHandler,
+  tags,
+} from './api'
 
 const CREDENTIALS = { email: 'ana@example.com', password: 'tennis-demo' }
 
@@ -96,6 +106,65 @@ describe('auth calls', () => {
       'http://api.test/api/auth/me',
       expect.objectContaining({ headers: { Authorization: 'Bearer abc' } }),
     )
+  })
+})
+
+describe('error details', () => {
+  async function errorOf(status, body) {
+    stubFetch(async () => jsonResponse(status, body))
+    return request('/matches').catch((error) => error)
+  }
+
+  it('gives the first message per field of a 422', async () => {
+    const error = await errorOf(422, {
+      detail: [
+        { loc: ['body', 'score'], msg: 'Bad score' },
+        { loc: ['body', 'tag_ids', 0], msg: 'Bad tag' },
+        { loc: ['body', 'tag_ids', 1], msg: 'Another bad tag' },
+        { loc: ['path', 'match_id'], msg: 'Bad id' },
+        { msg: 'No place' },
+      ],
+    })
+
+    expect(error.status).toBe(422)
+    expect(error.fields).toEqual({ score: 'Bad score', tag_ids: 'Bad tag' })
+  })
+
+  it('has no fields for other errors', async () => {
+    const error = await errorOf(409, { detail: 'Name taken' })
+
+    expect(error).toMatchObject({ status: 409, message: 'Name taken', fields: {} })
+  })
+})
+
+describe.each([
+  ['opponents', opponents],
+  ['courts', courts],
+  ['tags', tags],
+  ['matches', matches],
+])('%s calls', (name, resource) => {
+  const url = `http://api.test/api/${name}`
+  const body = { name: 'Ana' }
+
+  it.each([
+    ['list', () => resource.list('abc'), 'GET', url],
+    ['get', () => resource.get('abc', 7), 'GET', `${url}/7`],
+    ['create', () => resource.create('abc', body), 'POST', url, body],
+    ['update', () => resource.update('abc', 7, body), 'PUT', `${url}/7`, body],
+    ['remove', () => resource.remove('abc', 7), 'DELETE', `${url}/7`],
+  ])('%s sends the right request with the token', async (_name, call, method, expectedUrl, sent) => {
+    const fetchMock = stubFetch(async () => jsonResponse(200, { id: 7 }))
+
+    await expect(call()).resolves.toEqual({ id: 7 })
+
+    expect(fetchMock).toHaveBeenCalledWith(expectedUrl, {
+      method,
+      headers: {
+        ...(sent && { 'Content-Type': 'application/json' }),
+        Authorization: 'Bearer abc',
+      },
+      body: sent && JSON.stringify(sent),
+    })
   })
 })
 

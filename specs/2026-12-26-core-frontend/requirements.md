@@ -107,14 +107,14 @@ All of them need a logged-in user. An unknown path still goes to `/`.
 
 ## API client and stores
 
-- `api.js` gets list, create, update and delete for the four resources, and
-  get for one match. Nothing else calls `fetch`.
+- `api.js` gets list, get, create, update and delete for the four resources.
+  Nothing else calls `fetch`.
 - Errors thrown by `api.js` also carry `fields`, for example
   `{score: "Score must be…"}`, taken from the `loc` of a 422. A message for a
   field the form does not have is shown above the buttons.
 - `opponentStore`, `courtStore`, `tagStore` and `matchStore` hold `items`,
-  `loading` and `error`, and have `load`, `create`, `update` and `remove`.
-  `matchStore` also has `get`. They share one small helper.
+  `loading` and `error`, and have `load`, `get`, `create`, `update` and
+  `remove`. They share one small helper.
 - A page loads its lists every time it opens, and a list is loaded again
   after each change. The server stays the only place that sorts, and a
   renamed opponent is never shown with the old name.

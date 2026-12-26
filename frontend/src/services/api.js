@@ -29,6 +29,17 @@ function errorMessage(body, status) {
   return `Request failed (${status})`
 }
 
+// The first message per field of a 422, for example { score: 'Score must be…' }.
+// `loc` is ['body', field, …]; for a list like tag_ids an index follows.
+function fieldErrors(body) {
+  if (!Array.isArray(body?.detail)) return {}
+  const fields = {}
+  for (const { loc, msg } of body.detail) {
+    if (loc?.[0] === 'body' && loc[1] !== undefined) fields[loc[1]] ??= msg
+  }
+  return fields
+}
+
 export async function request(path, { method = 'GET', body, token } = {}) {
   const headers = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -45,7 +56,12 @@ export async function request(path, { method = 'GET', body, token } = {}) {
   if (response.status === 401 && token) onUnauthorized()
 
   const data = await readJson(response)
-  if (!response.ok) throw new Error(errorMessage(data, response.status))
+  if (!response.ok) {
+    const error = new Error(errorMessage(data, response.status))
+    error.status = response.status
+    error.fields = fieldErrors(data)
+    throw error
+  }
   return data
 }
 
@@ -60,3 +76,19 @@ export function login(credentials) {
 export function getMe(token) {
   return request('/auth/me', { token })
 }
+
+// The same five calls for opponents, courts, tags and matches.
+function resource(path) {
+  return {
+    list: (token) => request(path, { token }),
+    get: (token, id) => request(`${path}/${id}`, { token }),
+    create: (token, body) => request(path, { method: 'POST', body, token }),
+    update: (token, id, body) => request(`${path}/${id}`, { method: 'PUT', body, token }),
+    remove: (token, id) => request(`${path}/${id}`, { method: 'DELETE', token }),
+  }
+}
+
+export const opponents = resource('/opponents')
+export const courts = resource('/courts')
+export const tags = resource('/tags')
+export const matches = resource('/matches')
