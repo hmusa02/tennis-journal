@@ -208,6 +208,20 @@ h2 {
   background: var(--color-surface);
 }
 
+/* Our own arrow, because each browser draws the native one differently and too
+   close to the border. It sits as far from the right border as the text from the
+   left one, and the padding keeps long options away from it. */
+select.input {
+  --arrow-width: 0.75rem;
+  padding-right: calc(var(--space-3) + var(--arrow-width) + var(--space-2));
+  text-overflow: ellipsis;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2352606d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: var(--arrow-width) auto;
+}
+
 .password-field {
   display: flex;
   gap: var(--space-2);
