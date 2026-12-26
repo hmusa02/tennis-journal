@@ -1,11 +1,12 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from pydantic_core import PydanticCustomError
 
 PASSWORD_MIN_CHARACTERS = 8
 PASSWORD_MAX_BYTES = 72  # the bcrypt limit
+MAX_ID = 2**31 - 1  # the PostgreSQL integer limit
 
 
 def check_password_length(password: str) -> str:
@@ -22,9 +23,22 @@ def check_password_length(password: str) -> str:
     return password
 
 
+def refuse_nul(text: str) -> str:
+    """PostgreSQL cannot store the NUL character."""
+    if "\0" in text:
+        raise PydanticCustomError("nul_character", "Text must not contain the NUL character")
+    return text
+
+
 # EmailStr validates and trims; emails are stored and matched in lowercase.
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 NewPassword = Annotated[str, AfterValidator(check_password_length)]
+RowId = Annotated[int, Field(ge=1, le=MAX_ID)]
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+    AfterValidator(refuse_nul),
+]
 
 
 class RegisterRequest(BaseModel):
@@ -48,3 +62,14 @@ class UserResponse(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class OpponentRequest(BaseModel):
+    name: Name
+
+
+class OpponentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str

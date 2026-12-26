@@ -108,5 +108,23 @@ def user(db: Session, user_password_hash: str) -> User:
 
 
 @pytest.fixture
-def auth_headers(user: User) -> dict[str, str]:
+def other_user(db: Session, user_password_hash: str) -> User:
+    """A second user, for checking that nobody sees another user's data."""
+    other_user = User(email="marko@example.com", password_hash=user_password_hash)
+    db.add(other_user)
+    db.commit()
+    return other_user
+
+
+def bearer_headers(user: User) -> dict[str, str]:
     return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+
+
+@pytest.fixture
+def auth_headers(user: User) -> dict[str, str]:
+    return bearer_headers(user)
+
+
+@pytest.fixture
+def other_auth_headers(other_user: User) -> dict[str, str]:
+    return bearer_headers(other_user)

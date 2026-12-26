@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.routers import auth, health
+from app.routers import auth, health, opponents
+from app.services.errors import ConflictError, NotFoundError, UnknownIdError
 
 app = FastAPI(title="Tennis Journal API")
 
@@ -24,5 +25,23 @@ def validation_error(request: Request, error: RequestValidationError) -> JSONRes
     return JSONResponse({"detail": jsonable_encoder(errors)}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
+@app.exception_handler(NotFoundError)
+def not_found(request: Request, error: NotFoundError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status.HTTP_404_NOT_FOUND)
+
+
+@app.exception_handler(ConflictError)
+def conflict(request: Request, error: ConflictError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status.HTTP_409_CONFLICT)
+
+
+@app.exception_handler(UnknownIdError)
+def unknown_id(request: Request, error: UnknownIdError) -> JSONResponse:
+    """The same list shape as a validation error, so clients can find the field."""
+    detail = [{"type": "unknown_id", "loc": ["body", error.field], "msg": str(error)}]
+    return JSONResponse({"detail": detail}, status.HTTP_422_UNPROCESSABLE_CONTENT)
+
+
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(opponents.router)
