@@ -29,14 +29,14 @@ what they learned. They can then ask questions about their own notes.**
 4. A player only ever sees their own data: matches, opponents, courts, tags
    and answers.
 5. The day before a planned match, the player gets a **reminder email**,
-   sent by an n8n automation.
+   sent by an n8n automation that runs on the developer's Mac.
 6. A player can **ask questions about their notes**, like "What do I
    struggle with on clay?". The answer is generated from their own notes only
    and shows the matches it used as sources (RAG).
 7. An AI assistant can read and log matches for the player through an **MCP
    server**.
-8. The app runs at a **public URL**, deployed with Terraform and redeployed
-   on every merge to `main`.
+8. The app runs at a **public URL** on Render's free tier, set up with
+   Terraform and redeployed on every merge to `main`.
 
 ### Core rule: match status
 
@@ -69,17 +69,20 @@ what they learned. They can then ask questions about their own notes.**
 - No live scoring, rankings, statistics dashboards or charts.
 - No social login, password reset, email verification or refresh tokens.
 - No shared opponent, court or tag lists between users.
+- No always-on hosting. On the free tier the API sleeps after 15 minutes
+  without traffic and takes about a minute to wake up, and the database
+  expires 30 days after it was created. Both are accepted.
 
 ## Success criteria
 
 By **10 January 2027** the app is fully working, tested and deployed:
 
 - A new user can register, log in and save their first match in under a
-  minute on a phone, at the public URL.
+  minute on a phone, at the public URL, once the API is awake.
 - A user can never read, change or delete another user's data, and the RAG
   answers never use another user's notes. Tests cover this.
-- A planned match for tomorrow triggers a reminder email from the deployed
-  n8n.
+- A planned match for tomorrow in the deployed app triggers a reminder email
+  from n8n on the developer's Mac, even if the API was asleep.
 - The "ask" feature works in the deployed app and shows its sources.
 - An MCP client can list and add matches through the MCP server.
 - Every merge to `main` deploys automatically and then passes the health

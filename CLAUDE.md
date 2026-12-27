@@ -12,7 +12,7 @@ Never run `git push` or `gh pr create`. Commit locally only; the user does all p
 
 ## Project status
 
-Tennis Journal is a small student project (IT 502 course). Players log their tennis matches with opponents, courts and tags, get n8n reminder emails, ask RAG questions about their notes, and can use the journal through an MCP server. **Deadline: 10 January 2027, fully working, tested and deployed.** The repo is spec-first, and `specs/` is the source of truth:
+Tennis Journal is a small student project (IT 502 course). Players log their tennis matches with opponents, courts and tags, get n8n reminder emails, ask questions about their notes (RAG), and can use the journal through an MCP server. **Deadline: 10 January 2027, fully working, tested and deployed.** The repo is spec-first, and `specs/` is the source of truth:
 
 - `specs/mission.md`: purpose, the match status rule, non-goals and success criteria
 - `specs/tech-stack.md`: the fixed stack, the six-table data model, API table, RAG, n8n, MCP and deployment design, frontend rules, project layout, env files and test requirements
@@ -48,25 +48,28 @@ cd frontend && npm run dev                           # Vite on :5173
 cd frontend && npm test                              # Vitest
 
 cd mcp_server && pytest                              # MCP tests (from phase 7)
-cd infra && terraform plan                           # infrastructure (from phase 9)
+cd infra && terraform plan                           # Render infrastructure (from phase 9); only the user runs apply
 ```
 
 ## Architecture and invariants
 
 - **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, later `reminders` and `ask`) sit on top of Pydantic schemas, `security.py`, SQLAlchemy models and, from phase 4, a services layer (`services/`). Services hold the business logic: they take the session and `user_id`, never import FastAPI, and raise errors that `main.py` turns into 404, 409 and 422. New routers only call one service function per request. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
-- **Data model:** six tables: `users`, `opponents`, `courts`, `matches`, `tags`, `match_tags`. `note_embeddings` is a RAG helper table. Opponents, courts and tags belong to a user.
+- **Data model:** exactly six tables: `users`, `opponents`, `courts`, `matches`, `tags`, `match_tags`. Opponents, courts and tags belong to a user.
 - **Ownership:** every query on opponents, courts, tags and matches filters by `current_user.id`. Another user's row returns **404**, not 403. Another user's ids in a request body return **422**.
 - **Status rule:** the server derives `status` from `score`: `played` if there is a score, `planned` if not. Clients never send `status`, and clearing the score turns the match back into `planned`.
 - **Logout** is client-side (delete the token). There is no server logout endpoint.
-- **External services** (Voyage, Anthropic) sit behind injectable dependencies. Tests override them and never call real APIs, SMTP or n8n.
+- **RAG** (phase 8) is PostgreSQL full-text search over notes, opponent, court, surface and tags, filtered by user; Claude then answers from the matches found and returns them as sources. No embeddings, no pgvector, no extra table.
+- **Anthropic** sits behind an injectable dependency. Tests override it and never call real APIs, SMTP or n8n.
 - **Frontend** (`frontend/src/`): every HTTP call goes through `services/api.js`, which adds the bearer token, parses JSON and throws with the server's `detail`. Zustand stores call `api.js`, and pages call the stores. The four list stores share `stores/createListStore.js`, which reloads the list after each change and empties it when the token changes. Forms use `useSave.js` for saving and field errors, and opponents, courts and tags share `components/ListPage.jsx`. A 401 anywhere logs the user out and redirects to `/login`.
 - **Tests** run against `TEST_DATABASE_URL`, a separate `tennis_journal_test` database. `conftest.py` must refuse to run if it equals `DATABASE_URL`. CI runs all tests on every pull request.
-- **Deployment:** Terraform (AWS EC2) plus Docker Compose and Caddy; every merge to `main` deploys and then checks `/api/health`.
+- **Deployment** (phase 9, not before 3 January 2027): Render free tier, created with Terraform in `infra/`: PostgreSQL, the API as a web service and React as a static site. `terraform apply` runs only on the user's laptop. Render's auto-deploy is off; GitHub Actions tests every pull request, and on every merge to `main` tests, deploys that exact commit and checks `/api/health`.
+- **Free tier:** the API sleeps after 15 minutes and takes about a minute to wake up, so every client needs a long timeout. The database expires 30 days after it is created.
+- **n8n and the MCP server** are never deployed. They run on the user's Mac and call the public API URL.
 
 ## Scope limits (do not exceed)
 
-- Six application tables plus the RAG helper table, and the pages listed in `specs/tech-stack.md`. Nothing beyond the 10 roadmap phases.
+- Six tables and the pages listed in `specs/tech-stack.md`. Nothing beyond the 10 roadmap phases.
 - Email + password auth only. No roles, teams, sharing, password reset or refresh tokens.
 - Mobile-first CSS: base styles target about 360px, with `min-width` media queries for larger screens. Every data screen has loading, error and empty states.
-- No secrets in git: `.env`, `*.tfvars`, `*.tfstate` and n8n credentials stay out of the repo. Seed data never goes to production.
+- No secrets in git: `.env`, `*.tfvars`, `*.tfstate` and n8n credentials stay out of the repo (phase 9 adds the Terraform files to `.gitignore` first). Seed data never goes to production.
 - Don't add libraries beyond those listed in `specs/tech-stack.md` without asking.
