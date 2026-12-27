@@ -41,13 +41,16 @@ Every `validation.md` includes at least:
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
-| 6  | Automation (n8n)             | `phase-06-n8n`                | 4 Jan 2027  |        |
-| 7  | MCP server                   | `phase-07-mcp`                | 5 Jan 2027  |        |
-| 8  | RAG                          | `phase-08-rag`                | 7 Jan 2027  |        |
-| 9  | Deployment and CI/CD         | `phase-09-deploy`             | 8 Jan 2027  |        |
-| 10 | Final polish                 | `phase-10-polish`             | 9 Jan 2027  |        |
+| 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 |        |
+| 7  | MCP server                   | `phase-07-mcp`                | 30 Dec 2026 |        |
+| 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  |        |
+| 9  | Deployment and CI/CD         | `phase-09-deploy`             | 5 Jan 2027  |        |
+| 10 | Final polish                 | `phase-10-polish`             | 8 Jan 2027  |        |
 
-10 January is kept free as a buffer.
+**Phase 9 starts on 3 January 2027 at the earliest**, even if phase 8 is done
+sooner: the free Render database expires 30 days after it is created, so it
+then lasts until at least 2 February. 9 and 10 January are kept free as a
+buffer.
 
 ---
 
@@ -63,8 +66,8 @@ every pull request. No features yet.
 - The constitution (`specs/mission.md`, `tech-stack.md`, `roadmap.md`,
   `CLAUDE.md`) is current. The phase's `requirements.md` records any small
   decisions made while building the skeleton.
-- `docker-compose.yml` with PostgreSQL (`pgvector/pgvector:pg17`),
-  `db/init.sql` for the test database, and the root `.env.example`.
+- `docker-compose.yml` with PostgreSQL 17, `db/init.sql` for the test
+  database, and the root `.env.example`.
 - A FastAPI app with CORS, settings from env, `GET /api/health`, and Alembic
   initialised (no tables yet).
 - A Vite + React app with React Router, `services/api.js`, and a placeholder
@@ -153,10 +156,9 @@ second user gets 404 on the first user's match.
 
 ## Phase 5: Core frontend
 
-**Status: done.** All local checks in
+**Status: done.** All items in
 [2026-12-26-core-frontend/validation.md](2026-12-26-core-frontend/validation.md)
-are checked. The user's design approval and the CI run on the pull request
-are still open.
+are checked.
 
 **Goal:** React pages for all main entities, usable on a phone.
 
@@ -183,12 +185,17 @@ planned match, edit it to add a score, and delete it.
 
 **Goal:** a player gets a reminder email the day before a planned match.
 
-- n8n added to `docker-compose.yml`.
+- n8n added to `docker-compose.yml`. It runs only on the developer's Mac.
+- The database image changes from `pgvector/pgvector:pg17` to `postgres:17` in
+  `docker-compose.yml`, `ci.yml` and the README, because nothing uses pgvector
+  any more.
 - `GET /api/reminders/tomorrow`, protected by the `X-API-Key` header, returns
   tomorrow's planned matches with the player's email.
 - An n8n workflow (Schedule Trigger → HTTP Request → Send Email through
-  Gmail SMTP) runs once a day. The export is committed as
+  Gmail SMTP) runs once a day. The HTTP Request has a 120 second timeout and
+  retries, because the deployed API may be asleep. The export is committed as
   `automations/match-reminder.json`, without credentials.
+- In this phase n8n calls the local API. Phase 9 switches it to the public URL.
 - README section: import the workflow, create the two credentials, run it.
 - Tests: the endpoint returns 401 without or with a wrong key, and returns
   only tomorrow's planned matches (not played ones, not other days).
@@ -203,7 +210,7 @@ n8n, and receive the reminder email.
 - `mcp_server/` with the official MCP Python SDK and four tools:
   `list_matches`, `list_opponents`, `list_courts` (read) and `add_match`
   (write). It calls the REST API, logging in with `TJ_EMAIL` and
-  `TJ_PASSWORD`.
+  `TJ_PASSWORD`, with a 120 second timeout for a sleeping API.
 - CI runs the MCP tests.
 - README section: how to connect it to an MCP client (for example Claude
   Desktop or Claude Code).
@@ -218,21 +225,20 @@ city clay court" and see it appear in the app.
 **Goal:** players ask questions about their match notes and see the sources
 of each answer.
 
-- pgvector extension and the `note_embeddings` table (migration).
-- Notes are embedded with Voyage on create and update. Clearing the notes or
-  deleting the match removes the embedding. `python -m app.reindex` fills in
-  missing embeddings, including for seed data.
-- `POST /api/ask` retrieves the user's top 5 notes and asks Claude to answer
-  only from them. It returns the answer and the source matches.
+- `POST /api/ask` finds the user's 5 best matches with PostgreSQL full-text
+  search over the notes, opponent, court, surface and tags. If nothing matches,
+  it takes the 5 newest matches with notes. No new table or extension.
+- Claude answers only from those matches. The response holds the answer and the
+  source matches.
 - `AskPage` (`/ask`) with a question box, loading and error states, the
   answer and its source matches as links.
-- The phase's `requirements.md` fixes the Voyage model and vector
-  dimension.
-- Tests (Voyage and Claude replaced by fakes): retrieval never returns
-  another user's notes, sources match the retrieved notes, embeddings follow
-  create, update, clear and delete, 401 without a token, 422 for a bad
-  question, 502 when the provider fails, and a frontend test for the Ask
-  page states.
+- Tests (Claude replaced by a fake): the search finds words in the notes,
+  opponent, court, surface and tags, and other forms of a word; a question that
+  matches only some words still finds matches; the fallback works; neither ever
+  returns another user's notes; sources are the matches sent to Claude; a user
+  without notes gets an answer without a call to Claude; 401 without a token,
+  422 for a bad question, 502 when the provider fails; and a frontend test for
+  the Ask page states.
 
 **Demo:** log in as the seeded user and ask "What do I struggle with on
 clay?". The answer cites the matching clay matches, and the links open them.
@@ -241,25 +247,36 @@ clay?". The answer cites the matching clay matches, and the links open them.
 
 **Goal:** the app runs at a public URL and every merge to `main` deploys it.
 
-- Terraform in `infra/` for the EC2 VM, Elastic IP, security group and key
-  pair. Local state and `terraform.tfvars` are git-ignored.
-- `backend/Dockerfile`, `frontend/Dockerfile` (build + Caddy),
-  `deploy/docker-compose.prod.yml` and `deploy/Caddyfile`, with HTTPS on the
-  `sslip.io` address and n8n on its own subdomain.
-- `.github/workflows/deploy.yml`: on every push to `main`, run the tests,
-  deploy over SSH, then check `/api/health` and fail if it does not answer.
-- Production secrets only in GitHub Secrets and n8n credentials. A check that
-  no `.env`, `*.tfvars` or `*.tfstate` file is tracked by git.
-- n8n and RAG work against the deployed app: the reminder workflow is
-  imported into the production n8n, and the AI keys are in the production
-  `.env`.
-- README section: `terraform init`, `plan`, `apply`, `destroy`, and which
-  GitHub Secrets to set.
+**Starts on 3 January 2027 at the earliest** (see the schedule).
+
+- First of all, `*.tfstate*`, `*.tfvars` and `.terraform/` are added to
+  `.gitignore`, which does not cover them yet. A check that no `.env`,
+  `*.tfvars` or `*.tfstate` file is tracked by git.
+- Terraform in `infra/` (`versions.tf`, `main.tf`, `variables.tf`,
+  `outputs.tf`) for Render's free tier: `render_postgres`, `render_web_service`
+  for the API, `render_static_site` for the React app, and the JWT secret from
+  `random_password`. `terraform apply` runs only on the developer's laptop.
+- Early in the phase, create the services once to see whether the known
+  provider bugs with free web services (see `tech-stack.md`) affect us.
+- Automatic deploys are off in Render. `.github/workflows/deploy.yml` runs on
+  every push to `main`: run the tests, deploy exactly that commit to the API and
+  the static site, wait until both are live, then check `/api/health` and fail
+  if it does not answer. `ci.yml` keeps running on every pull request, and
+  `deploy.yml` calls it instead of a second run on `main`.
+- The API sleeps after 15 minutes: the React app shows a "waking up" hint on
+  slow requests, with a test.
+- n8n on the Mac calls the public API URL, the updated workflow export is
+  committed, and the MCP server is tried against the public API.
+- README section: `terraform init`, `plan`, `apply`, `destroy`, how to replace
+  the API or the database, which GitHub secret and variables to set, and the
+  free tier limits with the date the database expires.
+- A check of the app on a real iPhone at the public URL, left over from
+  phase 5: the bottom tab bar and the date field.
 
 **Demo:** merge a small change to `main` and watch the deploy job finish
-with a green health check. At the public URL: register, log a match, ask a
-question, and run the reminder workflow in the production n8n to receive an
-email.
+with a green health check. At the public URL: register, log a match for
+tomorrow and ask a question. After the API has been idle for 15 minutes, run the
+reminder workflow in n8n on the Mac and receive the email.
 
 ## Phase 10: Final polish
 
@@ -267,8 +284,9 @@ email.
 README alone.
 
 - README: what the app does, the live URL, how to run it locally, how to run
-  all tests, how to connect the MCP server, how deployment works, and where
-  the n8n workflow lives.
+  all tests, how to connect the MCP server, how deployment works, where the n8n
+  workflow lives, and that the first request after a break takes about a
+  minute.
 - A fresh clone followed step by step works. Any small bugs found on the way
   are fixed, each with a test.
 - Final pass over the deployed app on a phone and on a desktop.

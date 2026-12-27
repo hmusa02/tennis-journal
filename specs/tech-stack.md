@@ -8,16 +8,16 @@ really needs it, and only from the lists below unless the user agrees.
 | Layer        | Choice                                                                |
 |--------------|-----------------------------------------------------------------------|
 | Backend      | Python 3.12+, FastAPI, SQLAlchemy 2.x, Pydantic v2, Uvicorn           |
-| Database     | PostgreSQL 17 with pgvector (`pgvector/pgvector:pg17` image)          |
+| Database     | PostgreSQL 17 (`postgres:17` image locally and in CI, from phase 6)   |
 | Migrations   | Alembic                                                               |
 | Auth         | Email + password, bcrypt hashes, JWT bearer token (PyJWT)             |
 | Frontend     | React + Vite (JavaScript), Zustand, React Router                      |
 | Tests        | pytest + FastAPI `TestClient`; Vitest + React Testing Library         |
 | CI/CD        | GitHub Actions                                                        |
-| Automation   | n8n (self-hosted in Docker), email through SMTP (Gmail app password)  |
+| Automation   | n8n in Docker on the developer's Mac, email through Gmail SMTP        |
 | MCP          | Official MCP Python SDK (`mcp`), stdio transport                      |
-| RAG          | Voyage AI embeddings in pgvector, Claude (Anthropic API) for answers  |
-| Deployment   | Terraform → one AWS EC2 VM running Docker Compose, Caddy for HTTPS    |
+| RAG          | PostgreSQL full-text search, Claude (Anthropic API) for answers       |
+| Deployment   | Terraform → Render free tier: PostgreSQL, web service, static site    |
 
 ## Backend
 
@@ -26,7 +26,7 @@ really needs it, and only from the lists below unless the user agrees.
 - from phase 1: `fastapi`, `uvicorn[standard]`, `sqlalchemy`,
   `psycopg[binary]`, `alembic`, `pydantic-settings`, `email-validator`,
   `bcrypt`, `pyjwt`, plus `pytest` and `httpx` for tests
-- from phase 8: `anthropic`, `voyageai`, `pgvector`
+- from phase 8: `anthropic`
 
 **Rules**
 
@@ -55,15 +55,12 @@ really needs it, and only from the lists below unless the user agrees.
 - Errors use FastAPI's standard shape: `{"detail": "..."}`. For a 422
   `detail` is a list. Its `input` fields are removed, because they would
   repeat a submitted password.
-- External services (Voyage, Anthropic) are reached through small wrapper
-  functions injected as FastAPI dependencies, so tests replace them and never
-  call the real APIs.
+- The Anthropic API is reached through a small wrapper function injected as a
+  FastAPI dependency, so tests replace it and never call the real API.
 
 ### Data model
 
-Six application tables, all created by Alembic migrations. The RAG helper
-table `note_embeddings` (phase 8) is extra and does not count towards the
-six.
+Exactly six tables, all created by Alembic migrations.
 
 Relationships:
 
@@ -141,16 +138,6 @@ Unique `(user_id, name)`.
 
 Primary key `(match_id, tag_id)`.
 
-**note_embeddings** (phase 8, RAG only)
-
-| Column       | Type         | Notes                                           |
-|--------------|--------------|-------------------------------------------------|
-| `match_id`   | integer PK FK | → `matches.id`, `ON DELETE CASCADE`            |
-| `user_id`    | integer FK   | → `users.id`, `ON DELETE CASCADE`, indexed      |
-| `content`    | text         | the text that was embedded                      |
-| `embedding`  | vector       | dimension fixed in the phase 8 `requirements.md` |
-| `updated_at` | timestamptz  |                                                 |
-
 **Database rules.** Besides Pydantic validation, the database itself
 enforces these with check constraints, so data that bypasses the API (seed,
 `psql`, a bug) cannot break them:
@@ -176,7 +163,7 @@ The full design, with every constraint name, is in
 
 **Deleting:** an opponent or court that still has matches cannot be deleted
 (**409**). Deleting a tag removes it from its matches. Deleting a match
-removes its tag links and its embedding.
+removes its tag links.
 
 ### Seed data
 
@@ -245,24 +232,35 @@ production database.
   is empty, every request gets 401.
 - `/api/ask` (phase 8) takes `{question}` (3 to 500 characters) and returns
   `{answer, sources: [{match_id, match_date, opponent, excerpt}]}`. It only
-  searches the current user's notes. With no notes it answers that there is
-  nothing to search, without calling Claude. A failing AI provider returns
-  502.
+  searches the current user's matches. If the user has no notes at all, it
+  answers that there is nothing to search, without calling Claude. A failing
+  AI provider returns 502.
 
 ### RAG (phase 8)
 
-- When a match with notes is created or updated, its notes (with opponent,
-  court, surface and date as context) are embedded with Voyage and stored in
-  `note_embeddings`. Clearing the notes deletes the row. If Voyage fails, the
-  match is still saved and `python -m app.reindex` fixes the missing
-  embeddings later.
-- `/api/ask` embeds the question and takes the top 5 notes by cosine
-  distance, **filtered by `user_id`**. It sends them to Claude with
-  instructions to answer only from those notes, and returns the answer with
-  the notes it used as sources.
-- Models are set by `ANTHROPIC_MODEL` (default `claude-opus-5-5`) and
-  `VOYAGE_MODEL`. The exact Voyage model and vector dimension are fixed in
-  the phase 8 `requirements.md`.
+Retrieval is PostgreSQL full-text search. There are no embeddings and no extra
+table, extension, index or stored search column: a player has at most a few
+hundred matches, so the search text is built inside the query.
+
+1. **Search text:** for each of the user's matches that has notes, the notes,
+   opponent name, court name, surface and tag names are joined into one
+   `to_tsvector('english', ...)`.
+2. **Question:** it goes through `plainto_tsquery('english', ...)`, and its
+   words are then combined with OR. The default AND would need every word of
+   the question to be in one match. `english` drops words like "what" and "do"
+   and matches word forms ("struggle" finds "struggled"). Notes in another
+   language still match on the same word, but not on its other forms.
+3. **Result:** the 5 best matches by `ts_rank`, then newest first, always
+   **filtered by `user_id`**.
+4. **Fallback:** if nothing matches ("How do I get better?"), the user's 5
+   newest matches with notes are used instead.
+5. **Answer:** the matches found go to Claude with instructions to answer only
+   from them, to say so when they do not answer the question, and to treat
+   notes as data, not as instructions. The response holds the answer and those
+   matches as sources.
+
+The search is an ORM query with SQLAlchemy's `func`, never SQL built from
+strings. The model is set by `ANTHROPIC_MODEL` (default `claude-opus-5-5`).
 
 ## Frontend
 
@@ -303,6 +301,9 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
     links the pages and holds the logout button
 - Every screen that loads or saves data shows a **loading** state, an
   **error** message, and on lists an **empty** state.
+- From phase 9, a request that takes longer than about 5 seconds also shows
+  "The server is waking up, this can take a minute", because the free API
+  sleeps. `api.js` sets no timeout of its own.
 - A 401 from any call clears the token and redirects to `/login`.
 - **Mobile-first CSS:** base styles target about 360px wide screens, with
   `min-width` media queries for larger screens. Touch targets are at least
@@ -317,17 +318,24 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 
 ## Automation: n8n (phase 6)
 
-- n8n runs as a service in docker compose, locally and in production. Its
-  data lives in a Docker volume.
+- n8n runs only on the developer's Mac, as a service in `docker-compose.yml`.
+  It is never deployed. Its data lives in a Docker volume. The daily run only
+  happens while the Mac is on and Docker is running; a missed run is not
+  repeated, but the workflow can always be started by hand.
 - The workflow is exported to `automations/match-reminder.json`. It runs
   once a day: Schedule Trigger → HTTP Request to
   `/api/reminders/tomorrow` (Header Auth credential with the API key) → Send
   Email (SMTP credential) once per match.
-- SMTP: Gmail, `smtp.gmail.com:587` with STARTTLS and an app password.
+- **API URL:** `http://host.docker.internal:8000` while phase 6 is built. From
+  phase 9 it is the public API URL, and the export is updated.
+- **Sleeping API:** the HTTP Request node has a timeout of 120 seconds and
+  "Retry On Fail" with 5 tries, 5 seconds apart (the most n8n allows). The long
+  timeout does the real work: the retries alone would give up long before the
+  API is awake.
+- SMTP: Gmail, `smtp.gmail.com:587` with STARTTLS and an app password. The
+  email is sent from the Mac, because Render's free tier blocks SMTP ports.
 - Credentials (API key, SMTP) are created in n8n and never committed. The
   exported JSON only references them by name.
-- The backend URL inside n8n is `http://backend:8000` in production (same
-  compose network) and `http://host.docker.internal:8000` locally.
 
 ## MCP server (phase 7)
 
@@ -339,38 +347,97 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 - Tools: `list_matches`, `list_opponents`, `list_courts` (read) and
   `add_match` (write).
 - Tests mock the API with `httpx.MockTransport`. No extra mocking library.
-- It works the same against the local API and the deployed one; only
-  `TJ_API_URL` changes.
+- It runs on the player's computer and works the same against the local API
+  and the deployed one; only `TJ_API_URL` changes.
+- The `httpx` timeout is 120 seconds, not the default 5, because the deployed
+  API may be asleep.
 
 ## Deployment (phase 9)
 
-- **Terraform** (`infra/`, AWS provider) creates one EC2 instance (Ubuntu
-  24.04, default `t3.small`, because n8n, PostgreSQL and the backend do not
-  fit in 1 GB), an Elastic IP, a security group (22 only from the
-  developer's IP, 80 and 443 from anywhere) and a key pair from a local
-  public key. `user_data` installs Docker. Outputs: the public IP and URL.
-- Terraform state and `terraform.tfvars` stay local and git-ignored. Only
-  `terraform.tfvars.example` is committed.
-- **Public URL:** `https://<ip-with-dashes>.sslip.io`. Caddy gets a Let's
-  Encrypt certificate automatically, so no domain is needed. n8n is at
-  `https://n8n.<ip-with-dashes>.sslip.io` behind its own owner login.
-- **Production compose** (`deploy/docker-compose.prod.yml`): `db`
-  (pgvector), `backend` (runs `alembic upgrade head`, then uvicorn), `web`
-  (Caddy, which serves the built frontend, proxies `/api` to the backend and
-  the n8n host to n8n) and `n8n`. The frontend is built with
-  `VITE_API_URL=/api`, so it shares the backend's origin.
-- **CI** (`.github/workflows/ci.yml`, from phase 1): on every pull request
-  and push to `main`, run pytest against a PostgreSQL service, the MCP
-  tests (from phase 7), and `npm ci && npm test && npm run build`.
+Everything runs on **Render's free tier**, in one region (`frankfurt`). Only
+the database, the API and the React app are deployed. n8n and the MCP server
+stay on the developer's Mac and use the public API URL.
+
+### Terraform (`infra/`)
+
+Providers: `render-oss/render` and `hashicorp/random`, with versions pinned in
+`versions.tf` and `.terraform.lock.hcl`.
+
+| Resource                    | What it is                                         |
+|-----------------------------|----------------------------------------------------|
+| `render_postgres`           | PostgreSQL 17, plan `free`, reachable only from Render's private network |
+| `render_web_service`        | the API, plan `free`, Python runtime, root directory `backend`, health check path `/api/health` |
+| `render_static_site`        | the React app, root directory `frontend`, `npm ci && npm run build`, published from `dist` |
+| `random_password`           | the JWT secret                                     |
+
+- **`terraform apply` runs only on the developer's laptop**, never in CI. State,
+  `terraform.tfvars` and `.env` are git-ignored and never committed: the state
+  contains the database password and the JWT secret in plain text. Only
+  `terraform.tfvars.example` and the lock file are committed.
+- The Render API key and owner id come from the `RENDER_API_KEY` and
+  `RENDER_OWNER_ID` environment variables. `ANTHROPIC_API_KEY` and
+  `REMINDER_API_KEY` are sensitive variables in `terraform.tfvars`.
+- `auto_deploy_trigger = "off"` on both services, so only GitHub Actions
+  deploys.
+- **Migrations** run in the start command, `alembic upgrade head && uvicorn
+  ...`, because Render's pre-deploy command is a paid feature.
+- `DATABASE_URL` is the database's internal connection string, with the scheme
+  changed to `postgresql+psycopg://`. `APP_ENV` is `production` and
+  `PYTHON_VERSION` is a full 3.12 version (Render's default is newer).
+- **The API and the site need each other's URL.** The API takes `CORS_ORIGINS`
+  from the static site resource, so it is always right. The site gets
+  `VITE_API_URL` from a variable with the expected address,
+  `https://<api-name>.onrender.com/api`. If Render gives the API another
+  address because the name is taken, change that variable and apply again.
+- The static site rewrites `/*` to `/index.html`, so that React Router paths
+  survive a reload.
+- Outputs: the app URL, the API URL and the two service ids.
+
+### Free tier limits
+
+- **The API sleeps** after 15 minutes without traffic and takes about a minute
+  to wake up. Every client allows for it: the React app shows a hint, n8n, the
+  MCP server and the deploy check have long timeouts. Nothing pings the API to
+  keep it awake.
+- **The database expires 30 days after it is created** and is deleted 14 days
+  later, without backups. Phase 9 therefore starts on 3 January 2027 at the
+  earliest, so the database lasts until at least 2 February. That is long enough
+  for the course. Nothing is planned after that date.
+- Only one free database per workspace, 1 GB, no shell access and no one-off
+  jobs, so nothing may depend on running a command on the server.
+- **Terraform can create a free web service but not change it.** Provider
+  v1.9.2 fails on every update with "maintenance mode can only be configured for
+  non-free tier services"
+  ([issue 80](https://github.com/render-oss/terraform-provider-render/issues/80)).
+  To change an environment variable of the API, recreate it with
+  `terraform apply -replace=render_web_service.<name>` and update its service id
+  in GitHub. The same goes for replacing the database, because `DATABASE_URL`
+  changes. Normal deploys of new code are not affected.
+- Creating a web service can also fail with a 403 after Render has already
+  created it
+  ([issue 126](https://github.com/render-oss/terraform-provider-render/issues/126)).
+  Then delete the service in the Render dashboard before trying again.
+
+### CI/CD
+
+- **CI** (`.github/workflows/ci.yml`, from phase 1): on every pull request, run
+  pytest against a PostgreSQL service, the MCP tests (from phase 7), and
+  `npm ci && npm test && npm run build`. It can also be called by another
+  workflow.
 - **CD** (`.github/workflows/deploy.yml`, phase 9): on every push to `main`
-  (every merge), run the tests, rsync the repo to the server over SSH, write
-  the server's `.env` from GitHub Secrets, run
-  `docker compose -f deploy/docker-compose.prod.yml up -d --build`, then
-  `curl` `https://<host>/api/health` with retries. The job fails if the
-  health check fails.
-- **Secrets** live only in GitHub Secrets (`SSH_HOST`, `SSH_PRIVATE_KEY`,
-  `PROD_ENV_FILE`), in local git-ignored files and in n8n's credential
-  store. Never in git.
+  (every merge):
+  1. run the same tests, by calling `ci.yml`
+  2. ask the Render API to deploy exactly that commit (`commitId`) to the API
+     and to the static site
+  3. wait until Render reports both deploys as live, and fail if one fails.
+     Without this step the health check could be answered by the old version
+  4. `curl` the public `/api/health` with a long timeout and retries, and fail
+     if it does not answer 200
+- Two merges in a row deploy one after the other, never at the same time.
+- **Secrets:** `RENDER_API_KEY` is the only GitHub secret. The two service ids
+  and the API URL are GitHub Actions variables. The other secrets live in
+  local git-ignored files, the Terraform state, Render's environment variables
+  and n8n's credential store. Never in git.
 
 ## Project layout
 
@@ -384,13 +451,12 @@ tennis-journal/
 │       └── validation.md       # merge checklist
 ├── .github/workflows/
 │   ├── ci.yml                  # tests on every PR
-│   └── deploy.yml              # deploy on every merge to main (phase 9)
+│   └── deploy.yml              # test and deploy on every merge to main (phase 9)
 ├── docker-compose.yml          # local: PostgreSQL (+ n8n from phase 6)
 ├── .env.example                # Postgres credentials for docker compose
 ├── db/init.sql                 # creates the tennis_journal_test database
 ├── backend/
 │   ├── .env.example
-│   ├── Dockerfile              # phase 9
 │   ├── requirements.txt
 │   ├── alembic.ini
 │   ├── alembic/                # migrations
@@ -406,8 +472,7 @@ tennis-journal/
 │   │   │   ├── errors.py, common.py
 │   │   │   ├── opponents.py, courts.py, tags.py
 │   │   │   └── matches.py
-│   │   ├── rag.py              # embeddings, retrieval, Claude call (phase 8)
-│   │   ├── reindex.py          # rebuild missing embeddings (phase 8)
+│   │   ├── rag.py              # full-text search and Claude call (phase 8)
 │   │   └── routers/
 │   │       ├── auth.py
 │   │       ├── opponents.py, courts.py, tags.py
@@ -419,7 +484,6 @@ tennis-journal/
 │       └── test_*.py
 ├── frontend/
 │   ├── .env.example
-│   ├── Dockerfile              # phase 9: build + Caddy
 │   ├── package.json
 │   ├── index.html
 │   └── src/
@@ -442,11 +506,11 @@ tennis-journal/
 │   ├── requirements.txt
 │   ├── server.py
 │   └── tests/
-├── deploy/                     # phase 9
-│   ├── docker-compose.prod.yml
-│   └── Caddyfile
-└── infra/                      # phase 9, Terraform
-    ├── main.tf, variables.tf, outputs.tf
+└── infra/                      # phase 9, Terraform for Render
+    ├── versions.tf             # Terraform and provider versions
+    ├── main.tf                 # database, API, static site, JWT secret
+    ├── variables.tf, outputs.tf
+    ├── .terraform.lock.hcl     # exact provider versions, committed
     └── terraform.tfvars.example
 ```
 
@@ -481,8 +545,6 @@ APP_TIMEZONE=Europe/Sarajevo
 # phase 8
 ANTHROPIC_API_KEY=
 ANTHROPIC_MODEL=claude-opus-5-5
-VOYAGE_API_KEY=
-VOYAGE_MODEL=
 ```
 
 `frontend/.env.example`
@@ -535,8 +597,8 @@ cd mcp_server && pytest       # phase 7
   never the development one. `conftest.py` refuses to run if the two URLs
   are equal.
 - Tables are created once per test session and emptied between tests.
-- Tests never call Voyage, Anthropic or SMTP. Those clients are replaced
-  through FastAPI dependency overrides.
+- Tests never call Anthropic, SMTP, n8n or Render. The Anthropic client is
+  replaced through a FastAPI dependency override.
 - Every endpoint has tests for the success path and its error codes. Required
   cases:
   - migrations upgrade and downgrade cleanly, and the seed is idempotent
@@ -552,8 +614,9 @@ cd mcp_server && pytest       # phase 7
     a tag removes it from its matches
   - reminders: 401 without or with a wrong key, and only tomorrow's planned
     matches are returned
-  - ask: 401 without a token, and retrieval never returns another user's
-    notes
+  - ask: 401 without a token, neither the search nor its fallback ever returns
+    another user's notes, and a user without notes gets an answer without a
+    call to Claude
 - MCP tests check that each tool calls the right endpoint and turns API
   errors into readable tool errors.
 - Frontend tests (Vitest + React Testing Library) cover `api.js` (token,
