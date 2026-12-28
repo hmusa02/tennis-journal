@@ -227,9 +227,10 @@ production database.
   ignoring case.
 - `/api/reminders/tomorrow` (phase 6) needs the header `X-API-Key` equal to
   `REMINDER_API_KEY`, compared in constant time. It returns tomorrow's
-  planned matches (in `APP_TIMEZONE`) across all users, each with the
-  player's email, opponent, court, surface and date. If `REMINDER_API_KEY`
-  is empty, every request gets 401.
+  planned matches (in `APP_TIMEZONE`) across all users, as a list of
+  `{email, opponent, court, surface, match_date}`, without notes. It is the
+  only query that is not limited to one user. If `REMINDER_API_KEY` is empty,
+  every request gets 401; otherwise it has at least 32 characters.
 - `/api/ask` (phase 8) takes `{question}` (3 to 500 characters) and returns
   `{answer, sources: [{match_id, match_date, opponent, excerpt}]}`. It only
   searches the current user's matches. If the user has no notes at all, it
@@ -318,16 +319,21 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 
 ## Automation: n8n (phase 6)
 
-- n8n runs only on the developer's Mac, as a service in `docker-compose.yml`.
-  It is never deployed. Its data lives in a Docker volume. The daily run only
+- n8n runs only on the developer's Mac, as a service in `docker-compose.yml`
+  with a pinned version. It is never deployed. It starts only with
+  `docker compose --profile n8n up -d`. Its data lives in the external Docker
+  volume `n8n_data`, which Compose never deletes. The daily run only
   happens while the Mac is on and Docker is running; a missed run is not
   repeated, but the workflow can always be started by hand.
 - The workflow is exported to `automations/match-reminder.json`. It runs
-  once a day: Schedule Trigger → HTTP Request to
-  `/api/reminders/tomorrow` (Header Auth credential with the API key) → Send
-  Email (SMTP credential) once per match.
-- **API URL:** `http://host.docker.internal:8000` while phase 6 is built. From
-  phase 9 it is the public API URL, and the export is updated.
+  every day at 18:00 (`Europe/Sarajevo`): Schedule Trigger → Settings → HTTP
+  Request to `/api/reminders/tomorrow` (Header Auth credential with the API
+  key) → Send Email (SMTP credential) once per match. An empty list sends
+  nothing.
+- **API URL:** `api_url` in the workflow's Settings node, the only place that
+  holds it (n8n does not let a workflow read environment variables). It is
+  `http://host.docker.internal:8000` while phase 6 is built. From phase 9 it is
+  the public API URL, and the export is updated.
 - **Sleeping API:** the HTTP Request node has a timeout of 120 seconds and
   "Retry On Fail" with 5 tries, 5 seconds apart (the most n8n allows). The long
   timeout does the real work: the retries alone would give up long before the
@@ -335,7 +341,8 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 - SMTP: Gmail, `smtp.gmail.com:587` with STARTTLS and an app password. The
   email is sent from the Mac, because Render's free tier blocks SMTP ports.
 - Credentials (API key, SMTP) are created in n8n and never committed. The
-  exported JSON only references them by name.
+  exported JSON only references them by id and name, and has a placeholder
+  instead of the sender's address.
 
 ## MCP server (phase 7)
 
@@ -540,7 +547,8 @@ CORS_ORIGINS=http://localhost:5173
 JWT_SECRET=change-me-to-a-long-random-string
 JWT_EXPIRE_MINUTES=10080
 # phase 6
-REMINDER_API_KEY=change-me
+# empty = reminders are off
+REMINDER_API_KEY=
 APP_TIMEZONE=Europe/Sarajevo
 # phase 8
 ANTHROPIC_API_KEY=
@@ -566,7 +574,7 @@ TJ_PASSWORD=tennis-demo
 Prerequisites: Docker, Python 3.12+, Node.js 22 LTS or newer.
 
 ```bash
-# 1. Database (and n8n from phase 6)
+# 1. Database (n8n, from phase 6: docker compose --profile n8n up -d)
 cp .env.example .env
 docker compose up -d
 

@@ -185,17 +185,20 @@ planned match, edit it to add a score, and delete it.
 
 **Goal:** a player gets a reminder email the day before a planned match.
 
-- n8n added to `docker-compose.yml`. It runs only on the developer's Mac.
+- n8n added to `docker-compose.yml` behind a profile, with the existing
+  `n8n_data` volume. It runs only on the developer's Mac.
 - The database image changes from `pgvector/pgvector:pg17` to `postgres:17` in
   `docker-compose.yml`, `ci.yml` and the README, because nothing uses pgvector
   any more.
 - `GET /api/reminders/tomorrow`, protected by the `X-API-Key` header, returns
   tomorrow's planned matches with the player's email.
-- An n8n workflow (Schedule Trigger → HTTP Request → Send Email through
-  Gmail SMTP) runs once a day. The HTTP Request has a 120 second timeout and
-  retries, because the deployed API may be asleep. The export is committed as
-  `automations/match-reminder.json`, without credentials.
-- In this phase n8n calls the local API. Phase 9 switches it to the public URL.
+- An n8n workflow (Schedule Trigger → Settings → HTTP Request → Send Email
+  through Gmail SMTP) runs every day at 18:00. The HTTP Request has a
+  120 second timeout and retries, because the deployed API may be asleep. The
+  export is committed as `automations/match-reminder.json`, without
+  credentials.
+- In this phase n8n calls the local API. Phase 9 switches it to the public URL,
+  one value in the Settings node.
 - README section: import the workflow, create the two credentials, run it.
 - Tests: the endpoint returns 401 without or with a wrong key, and returns
   only tomorrow's planned matches (not played ones, not other days).
