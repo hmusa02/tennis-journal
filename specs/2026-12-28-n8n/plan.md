@@ -53,10 +53,11 @@ Commit: `Add the protected reminder endpoint`
 - Build the workflow and save the cleaned export as
   `automations/match-reminder.json`.
 - Tests (`backend/tests/test_workflow_export.py`): only the allowed top-level
-  keys; the four nodes in order; credentials hold only an id and a name;
+  keys; the four nodes in order; credentials hold only a name;
   `api_url` and `from_email` are the values from the spec, and no other email
   address is in the file; the URL is in no other node; daily at 18:00 in
-  `Europe/Sarajevo`; timeout and tries.
+  `Europe/Sarajevo`, and the same timezone in `docker-compose.yml`; timeout
+  and tries.
 - Check, in a throwaway n8n with a local fake SMTP server, so that no real
   email is sent: import the file and run it with no, one and two matches, with
   a wrong key, and with one refused recipient out of two.

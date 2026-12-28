@@ -341,7 +341,7 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 - SMTP: Gmail, `smtp.gmail.com:587` with STARTTLS and an app password. The
   email is sent from the Mac, because Render's free tier blocks SMTP ports.
 - Credentials (API key, SMTP) are created in n8n and never committed. The
-  exported JSON only references them by id and name, and has a placeholder
+  exported JSON only references them by name, and has a placeholder
   instead of the sender's address.
 
 ## MCP server (phase 7)

@@ -114,7 +114,8 @@ Tennis Journal
 
 - It holds only the name, nodes, connections and settings. n8n's own export
   has more, such as owner and instance details, which are removed.
-- Credentials appear only as an id and a name. `api_url` is the local
+- Credentials appear only by name, without an id. n8n selects credentials
+  with the same name and type during the import. `api_url` is the local
   address and `from_email` is `reminders@example.com`, to be replaced after
   the import, so no personal address is in git.
 - A test checks all of this on every CI run.
@@ -137,6 +138,10 @@ Checked on 28 Dec 2026 in throwaway containers with n8n 3.7.4:
   not run; after two items it runs once for each.
 - **`host.docker.internal` reaches a server that listens only on the Mac's
   `127.0.0.1`.**
+- **The import in the editor drops the workflow's timezone.** n8n then uses
+  `GENERIC_TIMEZONE`, which `docker-compose.yml` sets to `Europe/Sarajevo`. A
+  scheduled run started at the right local time while the container's clock
+  was on UTC.
 - **The API URL cannot come from an environment variable.** n8n refuses
   `$env` in the workflow ("access to env vars denied"), also with
   `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`. Hence the Settings node.
