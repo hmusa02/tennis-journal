@@ -170,3 +170,13 @@ class MatchResponse(BaseModel):
     tags: list[TagResponse]
     created_at: datetime
     updated_at: datetime
+
+
+class ReminderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    email: str
+    opponent: str
+    court: str
+    surface: Surface
+    match_date: date

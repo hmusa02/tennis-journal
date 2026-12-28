@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.routers import auth, courts, health, matches, opponents, tags
+from app.routers import auth, courts, health, matches, opponents, reminders, tags
 from app.services.errors import ConflictError, NotFoundError, UnknownIdError
 
 app = FastAPI(title="Tennis Journal API")
@@ -48,3 +48,4 @@ app.include_router(opponents.router)
 app.include_router(courts.router)
 app.include_router(tags.router)
 app.include_router(matches.router)
+app.include_router(reminders.router)
