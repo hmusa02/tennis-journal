@@ -27,7 +27,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-This starts PostgreSQL 17 (with pgvector) and creates two databases:
+This starts PostgreSQL 17 and creates two databases:
 `tennis_journal` for development and `tennis_journal_test` for the tests.
 
 The database is published on **host port 5433**, not 5432, so it does not

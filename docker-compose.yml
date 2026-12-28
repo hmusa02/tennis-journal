@@ -1,6 +1,6 @@
 services:
   db:
-    image: pgvector/pgvector:pg17
+    image: postgres:17
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -16,5 +16,21 @@ services:
       timeout: 5s
       retries: 10
 
+  # Sends the reminder emails. Only starts with: docker compose --profile n8n up -d
+  n8n:
+    # Pinned: a newer version migrates the volume, and there is no way back.
+    image: n8nio/n8n:3.7.4
+    profiles: [n8n]
+    environment:
+      GENERIC_TIMEZONE: Europe/Sarajevo
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
 volumes:
   db_data:
+  # External, so that `docker compose down -v` never deletes the n8n credentials.
+  n8n_data:
+    name: n8n_data
+    external: true
