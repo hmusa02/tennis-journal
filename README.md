@@ -7,10 +7,10 @@ your notes. Built for the IT 502 course.
 The project is built in phases (see [specs/roadmap.md](specs/roadmap.md)).
 So far it has PostgreSQL in Docker with the six application tables
 (migrations and demo seed data), a FastAPI backend with email and password
-login and an API for opponents, courts, tags and matches, and a React app
-where you log in and keep your matches, opponents, courts and tags. Reminder
-emails, the MCP server and questions about your notes come in the next
-phases.
+login and an API for opponents, courts, tags and matches, a React app
+where you log in and keep your matches, opponents, courts and tags, and an
+n8n workflow that emails a reminder the evening before a planned match. The
+MCP server and questions about your notes come in the next phases.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-This starts PostgreSQL 17 (with pgvector) and creates two databases:
+This starts PostgreSQL 17 and creates two databases:
 `tennis_journal` for development and `tennis_journal_test` for the tests.
 
 The database is published on **host port 5433**, not 5432, so it does not
@@ -63,6 +63,9 @@ uvicorn app.main:app --reload
   otherwise the backend, the migrations and the tests do not start. Changing
   the secret logs everyone out.
 - `JWT_EXPIRE_MINUTES` is how long a login lasts (default 10080, 7 days).
+- `REMINDER_API_KEY` and `APP_TIMEZONE` are for the
+  [reminder emails](#4-reminder-emails-with-n8n-optional). Without a key,
+  reminders are off and everything else works.
 - `alembic upgrade head` applies all migrations. `alembic downgrade base`
   removes all tables again.
 - `python -m app.seed` adds a demo user with opponents, courts, tags and
@@ -128,6 +131,87 @@ What you can do in the app:
 
 The app is made for phones first. To see that layout on a computer, open the
 browser's developer tools and choose a phone, or make the window narrow.
+
+### 4. Reminder emails with n8n (optional)
+
+n8n runs in Docker on your computer. Every day at 18:00 (Europe/Sarajevo) the
+workflow in `automations/match-reminder.json` asks the API for tomorrow's
+planned matches and sends one email per match. If there are none, it sends
+nothing.
+
+You need Docker Desktop, the backend from step 2 running, and an SMTP account.
+For Gmail that is `smtp.gmail.com`, port 587, SSL/TLS off (it uses STARTTLS),
+your address, and an
+[app password](https://support.google.com/accounts/answer/185833) instead of
+your normal one.
+
+**Start it**
+
+1. Put a key after `REMINDER_API_KEY=` in `backend/.env`, at least 32
+   characters, and restart the backend. Generate one with
+   `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+2. Start n8n. The volume keeps its workflows and credentials; create it only
+   once, if you do not have it yet:
+
+   ```bash
+   docker volume create n8n_data
+   docker compose --profile n8n up -d
+   ```
+
+3. Open http://localhost:5678 and log in, or create the owner account on the
+   first visit.
+
+**Set up the workflow**
+
+1. **Credentials → Create credential → Header Auth → Continue.** Click the
+   title and rename it to `Tennis Journal API key`. **Name** is `X-API-Key`,
+   **Value** is your key. On a Mac, this copies the key without showing it (run
+   it in the repo root):
+
+   ```bash
+   grep '^REMINDER_API_KEY=' backend/.env | cut -d= -f2- | tr -d '\n' | pbcopy
+   ```
+
+   Click **Save**.
+2. If you have no SMTP credential yet, create one of the type **SMTP** in the
+   same way, and name it `SMTP account`.
+3. Create a new workflow, open the **⋯** menu next to its name, choose
+   **Import JSON** and select `automations/match-reminder.json`. If n8n asks
+   "Importing this from an AI tool?", click **Skip**.
+4. Open the **HTTP Request** and **Send Email** nodes and check that your two
+   credentials are selected. n8n finds them by name; otherwise choose them.
+5. Open the **Settings** node and change `from_email` to the address of your
+   SMTP account.
+
+**Run it**
+
+- By hand: click **Execute**. This sends real emails.
+- Every day: click **Publish**. After each later change, publish again,
+  because the daily run uses the published version.
+
+Good to know:
+
+- The demo user has the address `demo@example.com`, which cannot receive
+  email. Before you run the workflow, delete that user's planned matches in the
+  app, and use an account with your real address instead.
+- The daily run only happens while the computer is awake, and Docker, n8n and
+  the backend are running. A missed run is not repeated; start it by hand.
+- Every run sends the emails again, also twice on one day.
+- If the HTTP Request node fails with 401, the key in n8n and in
+  `backend/.env` differ, or the backend was not restarted.
+- Stop n8n with `docker compose stop n8n`. `docker compose down -v` deletes the
+  database, but never `n8n_data`.
+
+**Another API address.** `api_url` in the **Settings** node is the only place
+that holds it. It has no `/` at the end. `host.docker.internal` is your
+computer as seen from inside Docker.
+
+**Changing the committed workflow.** The easiest way is to make the same change
+in `automations/match-reminder.json` by hand. If you use **Export JSON** in
+n8n instead, keep only `name`, `nodes`, `connections` and `settings`, set
+every credential `id` to `null`, and restore the example `from_email` and
+`"timezone": "Europe/Sarajevo"`. `pytest tests/test_workflow_export.py` checks
+that nothing private is left.
 
 ## Look at the data
 

@@ -1,9 +1,10 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -14,6 +15,8 @@ JWT_ALGORITHM = "HS256"
 
 # Answers 401 "Not authenticated" itself when there is no bearer token.
 bearer_token = HTTPBearer()
+
+reminder_api_key = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 def hash_password(password: str) -> str:
@@ -62,3 +65,15 @@ def get_current_user(
     if user is None:
         raise unauthorized("Invalid or expired token")
     return user
+
+
+def require_reminder_key(api_key: str | None = Depends(reminder_api_key)) -> None:
+    """401 unless X-API-Key is REMINDER_API_KEY. Without a key on the server, always 401."""
+    expected = settings.reminder_api_key.get_secret_value()
+    # Compared as bytes, because compare_digest refuses strings that are not ASCII.
+    if not expected or not secrets.compare_digest((api_key or "").encode(), expected.encode()):
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Invalid or missing API key",
+            headers={"WWW-Authenticate": "APIKey"},
+        )

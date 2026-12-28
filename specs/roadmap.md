@@ -41,7 +41,7 @@ Every `validation.md` includes at least:
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
-| 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 |        |
+| 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 | done   |
 | 7  | MCP server                   | `phase-07-mcp`                | 30 Dec 2026 |        |
 | 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  |        |
 | 9  | Deployment and CI/CD         | `phase-09-deploy`             | 5 Jan 2027  |        |
@@ -183,19 +183,27 @@ planned match, edit it to add a score, and delete it.
 
 ## Phase 6: Automation (n8n)
 
+**Status: done.** All local checks in
+[2026-12-28-n8n/validation.md](2026-12-28-n8n/validation.md) pass. The branch
+can be merged after the two items left for the user: CI and the demo with a
+real email.
+
 **Goal:** a player gets a reminder email the day before a planned match.
 
-- n8n added to `docker-compose.yml`. It runs only on the developer's Mac.
+- n8n added to `docker-compose.yml` behind a profile, with the existing
+  `n8n_data` volume. It runs only on the developer's Mac.
 - The database image changes from `pgvector/pgvector:pg17` to `postgres:17` in
   `docker-compose.yml`, `ci.yml` and the README, because nothing uses pgvector
   any more.
 - `GET /api/reminders/tomorrow`, protected by the `X-API-Key` header, returns
   tomorrow's planned matches with the player's email.
-- An n8n workflow (Schedule Trigger → HTTP Request → Send Email through
-  Gmail SMTP) runs once a day. The HTTP Request has a 120 second timeout and
-  retries, because the deployed API may be asleep. The export is committed as
-  `automations/match-reminder.json`, without credentials.
-- In this phase n8n calls the local API. Phase 9 switches it to the public URL.
+- An n8n workflow (Schedule Trigger → Settings → HTTP Request → Send Email
+  through Gmail SMTP) runs every day at 18:00. The HTTP Request has a
+  120 second timeout and retries, because the deployed API may be asleep. The
+  export is committed as `automations/match-reminder.json`, without
+  credentials.
+- In this phase n8n calls the local API. Phase 9 switches it to the public URL,
+  one value in the Settings node.
 - README section: import the workflow, create the two credentials, run it.
 - Tests: the endpoint returns 401 without or with a wrong key, and returns
   only tomorrow's planned matches (not played ones, not other days).

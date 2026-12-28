@@ -16,7 +16,7 @@ jobs:
         working-directory: backend
     services:
       db:
-        image: pgvector/pgvector:pg17
+        image: postgres:17
         env:
           POSTGRES_USER: tennis
           POSTGRES_PASSWORD: tennis

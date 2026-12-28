@@ -22,10 +22,10 @@ Tennis Journal is a small student project (IT 502 course). Players log their ten
   - `plan.md`: numbered task groups, each ending in exactly one commit
   - `validation.md`: the checklist that decides whether the branch can be merged
 
-**Current state:** phases 1 to 5 are done; the Status column in `specs/roadmap.md` is the up-to-date list.
+**Current state:** phases 1 to 6 are done; the Status column in `specs/roadmap.md` is the up-to-date list.
 
-- **Exists:** PostgreSQL in Docker with the six tables, migrations and seed data; the backend with auth and full CRUD for opponents, courts, tags and matches; CI; a React app with login and the pages to list, add, edit and delete matches, opponents, courts and tags.
-- **Not built yet:** n8n reminders (phase 6), the MCP server (7), RAG (8) and deployment (9). Where this file or `specs/tech-stack.md` describes those, it is the design, not existing code.
+- **Exists:** PostgreSQL in Docker with the six tables, migrations and seed data; the backend with auth and full CRUD for opponents, courts, tags and matches; CI; a React app with login and the pages to list, add, edit and delete matches, opponents, courts and tags; the protected reminder endpoint and the n8n workflow in `automations/match-reminder.json`.
+- **Not built yet:** the MCP server (phase 7), RAG (8) and deployment (9). Where this file or `specs/tech-stack.md` describes those, it is the design, not existing code.
 
 When a phase is finished, update this section in its last commit.
 
@@ -34,7 +34,8 @@ Work one phase at a time, in order, and never merge two phases into one. For eac
 ## Commands
 
 ```bash
-cp .env.example .env && docker compose up -d        # PostgreSQL (+ test DB via db/init.sql, + n8n from phase 6)
+cp .env.example .env && docker compose up -d        # PostgreSQL (+ test DB via db/init.sql)
+docker compose --profile n8n up -d                   # also n8n on :5678 (uses the external volume n8n_data)
 
 cd backend && source .venv/bin/activate
 alembic upgrade head                                 # apply migrations
@@ -53,9 +54,9 @@ cd infra && terraform plan                           # Render infrastructure (fr
 
 ## Architecture and invariants
 
-- **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, later `reminders` and `ask`) sit on top of Pydantic schemas, `security.py`, SQLAlchemy models and, from phase 4, a services layer (`services/`). Services hold the business logic: they take the session and `user_id`, never import FastAPI, and raise errors that `main.py` turns into 404, 409 and 422. New routers only call one service function per request. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
+- **Backend** (`backend/app/`): FastAPI routers (`auth`, `opponents`, `courts`, `tags`, `matches`, `reminders`, later `ask`) sit on top of Pydantic schemas, `security.py`, SQLAlchemy models and, from phase 4, a services layer (`services/`). Services hold the business logic: they take the session and `user_id`, never import FastAPI, and raise errors that `main.py` turns into 404, 409 and 422. New routers only call one service function per request. `security.py` handles bcrypt, JWT and the `get_current_user` dependency. Settings come from env through `config.py`, and the schema is managed only with Alembic.
 - **Data model:** exactly six tables: `users`, `opponents`, `courts`, `matches`, `tags`, `match_tags`. Opponents, courts and tags belong to a user.
-- **Ownership:** every query on opponents, courts, tags and matches filters by `current_user.id`. Another user's row returns **404**, not 403. Another user's ids in a request body return **422**.
+- **Ownership:** every query on opponents, courts, tags and matches filters by `current_user.id`. Another user's row returns **404**, not 403. Another user's ids in a request body return **422**. The one exception is `services/reminders.py`: it reads tomorrow's planned matches of all users, only for the `X-API-Key` of n8n, and never returns notes.
 - **Status rule:** the server derives `status` from `score`: `played` if there is a score, `planned` if not. Clients never send `status`, and clearing the score turns the match back into `planned`.
 - **Logout** is client-side (delete the token). There is no server logout endpoint.
 - **RAG** (phase 8) is PostgreSQL full-text search over notes, opponent, court, surface and tags, filtered by user; Claude then answers from the matches found and returns them as sources. No embeddings, no pgvector, no extra table.

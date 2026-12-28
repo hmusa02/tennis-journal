@@ -1,0 +1,146 @@
+{
+  "name": "Match reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "5d0c1f0e-6a53-4c0b-9d0e-2f3a1b7c4e01",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5d0c1f0e-6a53-4c0b-9d0e-2f3a1b7c4e11",
+              "name": "api_url",
+              "value": "http://host.docker.internal:8000",
+              "type": "string"
+            },
+            {
+              "id": "5d0c1f0e-6a53-4c0b-9d0e-2f3a1b7c4e12",
+              "name": "from_email",
+              "value": "reminders@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5d0c1f0e-6a53-4c0b-9d0e-2f3a1b7c4e02",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.api_url }}/api/reminders/tomorrow",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "5d0c1f0e-6a53-4c0b-9d0e-2f3a1b7c4e03",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "Tennis Journal API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Settings').first().json.from_email }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "=Tennis tomorrow: you play {{ $json.opponent }}",
+        "emailFormat": "text",
+        "text": "=Hi,\n\nYou have a tennis match tomorrow, {{ DateTime.fromISO($json.match_date).setLocale('en').toFormat('d MMMM yyyy') }}.\n\nOpponent: {{ $json.opponent }}\nCourt: {{ $json.court }} ({{ $json.surface }})\n\nGood luck!\nTennis Journal",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5d0c1f0e-6a53-4c0b-9d0e-2f3a1b7c4e04",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": null,
+          "name": "SMTP account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Sarajevo"
+  }
+}

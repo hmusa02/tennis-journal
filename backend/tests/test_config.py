@@ -10,9 +10,11 @@ SECRET = "a-random-looking-secret-of-40-characters"
 
 
 @pytest.fixture(autouse=True)
-def no_jwt_environment(monkeypatch):
+def no_settings_environment(monkeypatch):
     monkeypatch.delenv("JWT_SECRET", raising=False)
     monkeypatch.delenv("JWT_EXPIRE_MINUTES", raising=False)
+    monkeypatch.delenv("REMINDER_API_KEY", raising=False)
+    monkeypatch.delenv("APP_TIMEZONE", raising=False)
 
 
 def make_settings(**values) -> Settings:
@@ -61,3 +63,35 @@ def test_tokens_last_seven_days_by_default():
 def test_expiry_must_be_positive(minutes):
     with pytest.raises(ValidationError, match="greater than 0"):
         make_settings(jwt_secret=SECRET, jwt_expire_minutes=minutes)
+
+
+def test_reminders_are_off_by_default():
+    assert make_settings(jwt_secret=SECRET).reminder_api_key.get_secret_value() == ""
+    assert "\nREMINDER_API_KEY=\n" in ENV_EXAMPLE.read_text()
+
+
+@pytest.mark.parametrize("key", ["", "x" * 32])
+def test_empty_or_long_reminder_key_is_accepted(key):
+    settings = make_settings(jwt_secret=SECRET, reminder_api_key=key)
+
+    assert settings.reminder_api_key.get_secret_value() == key
+
+
+def test_short_reminder_key_is_refused_without_showing_it():
+    key = "too-short-reminder-key-of-31-ch"
+    assert len(key) == 31
+
+    with pytest.raises(ValidationError, match="at least 32") as error:
+        make_settings(jwt_secret=SECRET, reminder_api_key=key)
+
+    assert key not in str(error.value)
+
+
+def test_timezone_is_sarajevo_by_default():
+    assert make_settings(jwt_secret=SECRET).app_timezone.key == "Europe/Sarajevo"
+
+
+@pytest.mark.parametrize("timezone", ["", "Europe/Atlantis", "../etc/passwd"])
+def test_unknown_timezone_is_refused(timezone):
+    with pytest.raises(ValidationError, match="app_timezone"):
+        make_settings(jwt_secret=SECRET, app_timezone=timezone)
