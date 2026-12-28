@@ -41,7 +41,7 @@ Every `validation.md` includes at least:
 | 3  | Authentication               | `phase-03-auth`               | 29 Dec 2026 | done   |
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
-| 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 |        |
+| 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 | done   |
 | 7  | MCP server                   | `phase-07-mcp`                | 30 Dec 2026 |        |
 | 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  |        |
 | 9  | Deployment and CI/CD         | `phase-09-deploy`             | 5 Jan 2027  |        |
@@ -182,6 +182,11 @@ are checked.
 planned match, edit it to add a score, and delete it.
 
 ## Phase 6: Automation (n8n)
+
+**Status: done.** All local checks in
+[2026-12-28-n8n/validation.md](2026-12-28-n8n/validation.md) pass. The branch
+can be merged after the two items left for the user: CI and the demo with a
+real email.
 
 **Goal:** a player gets a reminder email the day before a planned match.
 
