@@ -183,10 +183,8 @@ planned match, edit it to add a score, and delete it.
 
 ## Phase 6: Automation (n8n)
 
-**Status: done.** All local checks in
-[2026-12-28-n8n/validation.md](2026-12-28-n8n/validation.md) pass. The branch
-can be merged after the two items left for the user: CI and the demo with a
-real email.
+**Status: done.** All items in
+[2026-12-28-n8n/validation.md](2026-12-28-n8n/validation.md) are checked.
 
 **Goal:** a player gets a reminder email the day before a planned match.
 
