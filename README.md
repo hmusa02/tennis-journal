@@ -8,9 +8,10 @@ The project is built in phases (see [specs/roadmap.md](specs/roadmap.md)).
 So far it has PostgreSQL in Docker with the six application tables
 (migrations and demo seed data), a FastAPI backend with email and password
 login and an API for opponents, courts, tags and matches, a React app
-where you log in and keep your matches, opponents, courts and tags, and an
-n8n workflow that emails a reminder the evening before a planned match. The
-MCP server and questions about your notes come in the next phases.
+where you log in and keep your matches, opponents, courts and tags, an n8n
+workflow that emails a reminder the evening before a planned match, and an MCP
+server that lets an AI assistant read your journal and log matches. Questions
+about your notes inside the app come in the next phase.
 
 ## Prerequisites
 
@@ -213,6 +214,76 @@ every credential `id` to `null`, and restore the example `from_email` and
 `"timezone": "Europe/Sarajevo"`. `pytest tests/test_workflow_export.py` checks
 that nothing private is left.
 
+### 5. AI assistant with the MCP server (optional)
+
+The MCP server in `mcp_server/` gives an AI assistant such as
+[Claude Code](https://code.claude.com) four tools for your journal:
+
+| Tool             | What it does                                                  |
+|------------------|---------------------------------------------------------------|
+| `list_matches`   | your matches, newest first, with notes; all, planned or played |
+| `list_opponents` | your opponents                                                |
+| `list_courts`    | your courts with their surface                                |
+| `add_match`      | logs one match; the opponent, court and tags must exist already |
+
+It logs in to the API as one user and sees only that user's data, including
+the notes, which the assistant then reads too. It cannot change or delete
+anything.
+
+**Install it**
+
+```bash
+cd mcp_server
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env
+```
+
+`mcp_server/.env` holds the address of the API and the login: `TJ_API_URL`,
+`TJ_EMAIL` and `TJ_PASSWORD`. The example is the demo user of the seed. Put in
+your own account to use your own journal. Git ignores this file.
+
+**Connect it to Claude Code**
+
+The backend from step 2 must be running. In the repo root:
+
+```bash
+claude mcp add tennis-journal -- "$PWD/mcp_server/.venv/bin/python" "$PWD/mcp_server/server.py"
+claude mcp list
+```
+
+`claude mcp list` shows `tennis-journal` as `✔ Connected`. That only means that
+the server starts; it logs in to the API on the first question. Then start
+`claude` in the repo root and type `/mcp` to see the four tools. A session
+that was already open has to be restarted.
+
+**Try it**
+
+- "Who can I log a match against, and on which courts?"
+- "What do my notes say about playing on clay?"
+- "Log a match against Emir on Friday on the park grass court." Claude Code asks
+  before it uses a tool. The match then appears in the app as planned.
+- "Call add_match right away, without checking the lists first: opponent Zoran,
+  City Clay Court, tomorrow." This one fails: there is no such opponent, and the
+  error lists the ones you have.
+
+Good to know:
+
+- After a change in `mcp_server/.env`, reconnect the server in `/mcp` or start
+  Claude Code again.
+- By default Claude Code offers the server only in this project. Add
+  `--scope user` after `claude mcp add` to have it everywhere.
+- To use another API, change `TJ_API_URL`. It ends with `/api`.
+- "Cannot reach the Tennis Journal API": the backend is not running, or
+  `TJ_API_URL` is wrong. "Login failed": check `TJ_EMAIL` and `TJ_PASSWORD`. If
+  the server does not connect at all, run
+  `mcp_server/.venv/bin/python mcp_server/server.py` to see the reason (stop it
+  with Ctrl+C).
+- A match for tomorrow also triggers the reminder email of step 4. The demo
+  user's address cannot receive it, so delete that match before 18:00 if your
+  n8n workflow is published.
+- Remove it with `claude mcp remove tennis-journal`.
+
 ## Look at the data
 
 Open `psql` inside the database container (no local PostgreSQL client
@@ -262,6 +333,10 @@ pytest
 # Frontend
 cd frontend
 npm test
+
+# MCP server: needs neither the database nor the API
+cd mcp_server
+.venv/bin/python -m pytest
 ```
 
 The backend tests only use `TEST_DATABASE_URL` (the `tennis_journal_test`
@@ -274,7 +349,8 @@ test.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and
 every push to `main`: the backend tests on Python 3.12 against a PostgreSQL
-service, and `npm ci`, `npm test` and `npm run build` on Node 22.
+service, the MCP server's tests on Python 3.12, and `npm ci`, `npm test` and
+`npm run build` on Node 22.
 
 ## Project docs
 

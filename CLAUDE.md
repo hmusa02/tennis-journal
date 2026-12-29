@@ -22,10 +22,10 @@ Tennis Journal is a small student project (IT 502 course). Players log their ten
   - `plan.md`: numbered task groups, each ending in exactly one commit
   - `validation.md`: the checklist that decides whether the branch can be merged
 
-**Current state:** phases 1 to 6 are done; the Status column in `specs/roadmap.md` is the up-to-date list.
+**Current state:** phases 1 to 7 are done; the Status column in `specs/roadmap.md` is the up-to-date list.
 
-- **Exists:** PostgreSQL in Docker with the six tables, migrations and seed data; the backend with auth and full CRUD for opponents, courts, tags and matches; CI; a React app with login and the pages to list, add, edit and delete matches, opponents, courts and tags; the protected reminder endpoint and the n8n workflow in `automations/match-reminder.json`.
-- **Not built yet:** the MCP server (phase 7), RAG (8) and deployment (9). Where this file or `specs/tech-stack.md` describes those, it is the design, not existing code.
+- **Exists:** PostgreSQL in Docker with the six tables, migrations and seed data; the backend with auth and full CRUD for opponents, courts, tags and matches; CI; a React app with login and the pages to list, add, edit and delete matches, opponents, courts and tags; the protected reminder endpoint and the n8n workflow in `automations/match-reminder.json`; the MCP server in `mcp_server/` with four tools.
+- **Not built yet:** RAG (phase 8) and deployment (9). Where this file or `specs/tech-stack.md` describes those, it is the design, not existing code.
 
 When a phase is finished, update this section in its last commit.
 
@@ -48,7 +48,7 @@ pytest tests/test_matches.py::test_name -v           # single test
 cd frontend && npm run dev                           # Vite on :5173
 cd frontend && npm test                              # Vitest
 
-cd mcp_server && pytest                              # MCP tests (from phase 7)
+cd mcp_server && .venv/bin/python -m pytest          # MCP tests (own .venv; no DB or API needed)
 cd infra && terraform plan                           # Render infrastructure (from phase 9); only the user runs apply
 ```
 
@@ -60,6 +60,7 @@ cd infra && terraform plan                           # Render infrastructure (fr
 - **Status rule:** the server derives `status` from `score`: `played` if there is a score, `planned` if not. Clients never send `status`, and clearing the score turns the match back into `planned`.
 - **Logout** is client-side (delete the token). There is no server logout endpoint.
 - **RAG** (phase 8) is PostgreSQL full-text search over notes, opponent, court, surface and tags, filtered by user; Claude then answers from the matches found and returns them as sources. No embeddings, no pgvector, no extra table.
+- **MCP server** (`mcp_server/`): `server.py` has the four tools, `api_client.py` the login, requests and errors, `config.py` the `TJ_*` settings. It only calls the REST API, never the database. Every expected failure is raised as `ToolError`, because the SDK hides the text of any other exception. An unclear write is never repeated. `add_match` takes names, not ids. stdout belongs to the MCP protocol, so never print there.
 - **Anthropic** sits behind an injectable dependency. Tests override it and never call real APIs, SMTP or n8n.
 - **Frontend** (`frontend/src/`): every HTTP call goes through `services/api.js`, which adds the bearer token, parses JSON and throws with the server's `detail`. Zustand stores call `api.js`, and pages call the stores. The four list stores share `stores/createListStore.js`, which reloads the list after each change and empties it when the token changes. Forms use `useSave.js` for saving and field errors, and opponents, courts and tags share `components/ListPage.jsx`. A 401 anywhere logs the user out and redirects to `/login`.
 - **Tests** run against `TEST_DATABASE_URL`, a separate `tennis_journal_test` database. `conftest.py` must refuse to run if it equals `DATABASE_URL`. CI runs all tests on every pull request.

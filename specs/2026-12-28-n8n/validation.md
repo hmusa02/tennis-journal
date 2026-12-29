@@ -1,13 +1,13 @@
 # Phase 6: Automation (n8n) — validation
 
 The branch can be merged only when every box is checked. Boxes are ticked
-only for checks that were actually run (28 Dec 2026).
+only for checks that were actually run (28 and 29 Dec 2026).
 
 The workflow and the n8n steps of the README were run in the editor of a
 throwaway n8n 3.7.4, with a temporary database and backend and a fake SMTP
 server. The Docker checks used a copy of `n8n_data`; the real volume was only
-read. Still open, for the user: CI on the pull request and the demo with a
-real email.
+read. The user checked CI and ran the demo with a real email. Those four boxes
+were ticked after the merge, on the phase 7 branch.
 
 ## Spec and constitution
 
@@ -64,7 +64,7 @@ real email.
 
 - [x] `pytest` passes locally on `postgres:17`.
 - [x] `npm test` and `npm run build` still pass locally.
-- [ ] CI is green on the phase 6 pull request.
+- [x] CI is green on the phase 6 pull request.
 
 ## README
 
@@ -74,8 +74,8 @@ real email.
 
 ## Demo (by the user)
 
-- [ ] With an account that has a real email address, create a planned match
+- [x] With an account that has a real email address, create a planned match
       for tomorrow, run the workflow by hand in n8n and receive the email.
-- [ ] Delete the match, run the workflow again and receive nothing.
-- [ ] The workflow is published, and the 18:00 run shows up in n8n's
+- [x] Delete the match, run the workflow again and receive nothing.
+- [x] The workflow is published, and the 18:00 run shows up in n8n's
       executions.
