@@ -217,11 +217,14 @@ n8n, and receive the reminder email.
   `list_matches`, `list_opponents`, `list_courts` (read) and `add_match`
   (write). It calls the REST API, logging in with `TJ_EMAIL` and
   `TJ_PASSWORD`, with a 120 second timeout for a sleeping API.
+- `add_match` takes the names of the opponent, court and tags. An unknown name
+  is an error that lists the existing ones.
+- Every failure is raised as `ToolError`.
 - CI runs the MCP tests.
-- README section: how to connect it to an MCP client (for example Claude
-  Desktop or Claude Code).
-- Tests: each tool calls the right endpoint with the token, logs in again
-  after a 401, and turns API errors into readable tool errors.
+- README section: how to connect it to Claude Code.
+- Tests, with the SDK's in-memory client: each tool calls the right endpoint
+  with the token, logs in again after a 401, and turns API errors into readable
+  tool errors.
 
 **Demo:** in an MCP client, ask "Log a match against Ana tomorrow on the
 city clay court" and see it appear in the app.

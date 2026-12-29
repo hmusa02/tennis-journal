@@ -346,17 +346,22 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
 
 ## MCP server (phase 7)
 
-- Lives in `mcp_server/` with its own `requirements.txt` (`mcp`, `httpx`,
-  `pytest`). It is a thin client of the REST API and never touches the
-  database.
-- Settings from env: `TJ_API_URL`, `TJ_EMAIL`, `TJ_PASSWORD`. It logs in on
-  the first call and logs in again after a 401.
+- Lives in `mcp_server/` with its own `requirements.txt` (`mcp` 2.x,
+  `httpx2`, `pydantic-settings`, `pytest`). `httpx2` is the HTTP library that
+  the SDK itself uses. The server is a thin client of the REST API and never
+  touches the database.
+- Settings from env or `mcp_server/.env`: `TJ_API_URL`, `TJ_EMAIL`,
+  `TJ_PASSWORD`. It logs in on the first call and logs in again after a 401.
 - Tools: `list_matches`, `list_opponents`, `list_courts` (read) and
-  `add_match` (write).
-- Tests mock the API with `httpx.MockTransport`. No extra mocking library.
+  `add_match` (write). `add_match` takes the names of the opponent, court and
+  tags; an unknown name is an error and creates nothing.
+- Every expected failure is raised as `ToolError`, never returned as a normal
+  result. A write whose outcome is unclear is not repeated.
+- Tests call the tools with the SDK's in-memory client and replace the API
+  with `httpx2.MockTransport`. No extra mocking library.
 - It runs on the player's computer and works the same against the local API
   and the deployed one; only `TJ_API_URL` changes.
-- The `httpx` timeout is 120 seconds, not the default 5, because the deployed
+- The HTTP timeout is 120 seconds, not the default 5, because the deployed
   API may be asleep.
 
 ## Deployment (phase 9)
@@ -511,7 +516,10 @@ tennis-journal/
 │   └── match-reminder.json     # n8n workflow export (phase 6)
 ├── mcp_server/                 # phase 7
 │   ├── requirements.txt
-│   ├── server.py
+│   ├── .env.example
+│   ├── config.py               # settings
+│   ├── api_client.py           # login, requests, errors
+│   ├── server.py               # the four tools, stdio
 │   └── tests/
 └── infra/                      # phase 9, Terraform for Render
     ├── versions.tf             # Terraform and provider versions
