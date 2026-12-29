@@ -211,10 +211,8 @@ n8n, and receive the reminder email.
 
 ## Phase 7: MCP server
 
-**Status: done.** All local checks in
-[2026-12-29-mcp/validation.md](2026-12-29-mcp/validation.md) pass. The branch
-can be merged after the items left for the user: CI and the demo in Claude
-Code.
+**Status: done.** All items in
+[2026-12-29-mcp/validation.md](2026-12-29-mcp/validation.md) are checked.
 
 **Goal:** an AI assistant can use the journal on the player's behalf.
 
