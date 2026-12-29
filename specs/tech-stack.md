@@ -604,7 +604,7 @@ npm run dev
 # 4. Tests
 cd backend && pytest          # needs the database running
 cd frontend && npm test
-cd mcp_server && pytest       # phase 7
+cd mcp_server && .venv/bin/python -m pytest   # phase 7
 ```
 
 ## Testing

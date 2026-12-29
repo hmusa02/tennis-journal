@@ -42,7 +42,7 @@ Every `validation.md` includes at least:
 | 4  | Core backend                 | `phase-04-core-backend`       | 31 Dec 2026 | done   |
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 | done   |
-| 7  | MCP server                   | `phase-07-mcp`                | 30 Dec 2026 |        |
+| 7  | MCP server                   | `phase-07-mcp`                | 30 Dec 2026 | done   |
 | 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  |        |
 | 9  | Deployment and CI/CD         | `phase-09-deploy`             | 5 Jan 2027  |        |
 | 10 | Final polish                 | `phase-10-polish`             | 8 Jan 2027  |        |
@@ -210,6 +210,11 @@ planned match, edit it to add a score, and delete it.
 n8n, and receive the reminder email.
 
 ## Phase 7: MCP server
+
+**Status: done.** All local checks in
+[2026-12-29-mcp/validation.md](2026-12-29-mcp/validation.md) pass. The branch
+can be merged after the items left for the user: CI and the demo in Claude
+Code.
 
 **Goal:** an AI assistant can use the journal on the player's behalf.
 
