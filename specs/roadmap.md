@@ -238,9 +238,10 @@ city clay court" and see it appear in the app.
 each answer.
 
 - `POST /api/ask` finds the user's 5 best matches with PostgreSQL full-text
-  search over the notes, opponent, court, surface and tags. If nothing is
-  found, it says so without calling Claude. No new table or extension.
-- Claude answers only from those matches. The response holds the answer and the
+  search over the notes, opponent, court, surface, tags and result. If nothing
+  is found, it says so without calling Claude. No new table or extension.
+- Claude answers only from those matches and never presents a count as
+  complete. The response holds the answer and the
   source matches.
 - A question has at most 500 characters, and each user has a daily limit,
   counted in two new columns of `users`.

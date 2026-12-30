@@ -4,9 +4,10 @@ Each task group ends in exactly one local commit. Nothing is pushed by
 Claude; the user pushes and opens the pull request. Groups 1 to 6 start only
 after the user approves this spec.
 
-The branch also has one commit before the spec: the last checks of phase 7,
+The branch has two more commits. Before the spec: the last checks of phase 7,
 done by the user, are ticked in its `validation.md`. It was missing from
-`main` and is cherry-picked.
+`main` and is cherry-picked. After the spec: the two additions the user made
+when approving it (no complete counts, and the result in the search).
 
 ## 0. Phase spec
 
@@ -18,10 +19,13 @@ Commit: `Add phase 8 ask journal spec`
 
 ## 1. Search
 
+- `app/models.py`: `match_result(score)` next to `match_status`.
 - `app/services/ask.py`: `find_matches(db, user_id, question)`.
 - Tests (`tests/test_ask_search.py`):
   - a word in the notes, opponent, court, surface or a tag finds the match,
     also in another form ("struggle" finds "struggled")
+  - "won", "win", "lost" and "lose" find matches with that result; planned
+    matches and equal sets have none
   - one shared word is enough; more shared words rank higher; equal ranks are
     newest first; at most 5 results
   - matches without notes, without tags and planned ones are found
@@ -43,6 +47,8 @@ Commit: `Add the full-text search over the journal`
 - Tests (`tests/test_claude.py`, `tests/test_config.py`), with `MockTransport`:
   - the request has the model, the effort, the token limit, the question, the
     date and every field of the matches, and no email
+  - **the instructions say that only some matches are shown, and that a count is
+    never complete**
   - the text is found behind a `thinking` block
   - 400, 401, 429, 500, a timeout, no connection, a refusal, a cut-off answer
     and an answer without text all raise the same error
@@ -53,7 +59,8 @@ Commit: `Add the Claude client for answers`
 
 ## 3. Daily limit
 
-- Migration and model: `users.ask_date` and `users.ask_count`.
+- Migration and model: `users.ask_date` and `users.ask_count`. The test that
+  allowed exactly one migration now checks that there is one line of them.
 - `config.py` and `.env.example`: `ASK_DAILY_LIMIT` (default 20, at least 1).
 - `app/services/ask.py`: count one question or refuse it.
 - Tests (`tests/test_ask_limit.py`, `tests/test_schema.py`):

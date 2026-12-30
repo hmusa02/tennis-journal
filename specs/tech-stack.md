@@ -246,7 +246,8 @@ table, extension, index or stored search column: a player has at most a few
 hundred matches, so the search text is built inside the query.
 
 1. **Search text:** for each of the user's matches, with or without notes, the
-   notes, opponent name, court name, surface and tag names are joined into one
+   notes, opponent name, court name, surface, tag names and result (won or
+   lost, derived from the score) are joined into one
    `to_tsvector('english', ...)`.
 2. **Question:** it goes through `plainto_tsquery('english', ...)`, and its
    words are then combined with OR. The default AND would need every word of
@@ -257,8 +258,9 @@ hundred matches, so the search text is built inside the query.
    **filtered by `user_id`**.
 4. **Nothing found:** the API says so and does not call Claude.
 5. **Answer:** the matches found go to Claude with instructions to answer only
-   from them, to say so when they do not answer the question, and to treat
-   notes as data, not as instructions. The response holds the answer and those
+   from them, to say so when they do not answer the question, never to present
+   a count as complete (it sees only these matches), and to treat notes as
+   data, not as instructions. The response holds the answer and those
    matches as sources.
 
 The search is an ORM query with SQLAlchemy's `func`, never SQL built from

@@ -5,7 +5,7 @@ only for checks that were actually run.
 
 ## Spec and constitution
 
-- [ ] The user approved this spec before any application code was written.
+- [x] The user approved this spec before any application code was written.
 - [ ] `requirements.md`, `plan.md` and `validation.md` match what was built.
 - [ ] `mission.md`, `tech-stack.md`, `roadmap.md` and `CLAUDE.md` reflect the
       phase's decisions.
@@ -16,6 +16,7 @@ only for checks that were actually run.
 
 - [ ] It finds words in the notes, opponent, court, surface and tags, and other
       forms of a word.
+- [ ] It finds matches by their result (won or lost).
 - [ ] One shared word is enough, the best match comes first, and there are at
       most 5.
 - [ ] Special characters in a question cause no error.
@@ -30,6 +31,7 @@ only for checks that were actually run.
 ## Answer and errors (automated tests)
 
 - [ ] The sources are exactly the matches that were sent to Claude.
+- [ ] The instructions for Claude forbid presenting a count as complete.
 - [ ] Nothing found gives a clear answer without a call to Claude.
 - [ ] Every failure of the API gives 502 with a clear message.
 - [ ] Without a key, `/api/ask` gives 503, and the app starts and everything
@@ -77,6 +79,8 @@ only for checks that were actually run.
 - [ ] A monthly spend limit is set in the Anthropic Console.
 - [ ] As the demo user, "What do I struggle with on clay?" gives an answer
       about the clay matches, and the links open them.
+- [ ] "How many times did I beat Ana?" says that the answer covers only the
+      matches shown.
 - [ ] "What is the capital of France?" says that nothing was found.
 - [ ] With an empty key, the Ask page shows a clear error and the match list
       still works.
