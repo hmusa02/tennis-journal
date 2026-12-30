@@ -234,23 +234,27 @@ city clay court" and see it appear in the app.
 
 ## Phase 8: RAG
 
-**Goal:** players ask questions about their match notes and see the sources
-of each answer.
+**Goal:** players ask questions about their journal and see the sources of
+each answer.
 
 - `POST /api/ask` finds the user's 5 best matches with PostgreSQL full-text
-  search over the notes, opponent, court, surface and tags. If nothing matches,
-  it takes the 5 newest matches with notes. No new table or extension.
+  search over the notes, opponent, court, surface and tags. If nothing is
+  found, it says so without calling Claude. No new table or extension.
 - Claude answers only from those matches. The response holds the answer and the
   source matches.
+- A question has at most 500 characters, and each user has a daily limit,
+  counted in two new columns of `users`.
+- Without an API key, or when the provider fails, the page shows a clear error
+  and the rest of the app works.
 - `AskPage` (`/ask`) with a question box, loading and error states, the
   answer and its source matches as links.
-- Tests (Claude replaced by a fake): the search finds words in the notes,
-  opponent, court, surface and tags, and other forms of a word; a question that
-  matches only some words still finds matches; the fallback works; neither ever
-  returns another user's notes; sources are the matches sent to Claude; a user
-  without notes gets an answer without a call to Claude; 401 without a token,
-  422 for a bad question, 502 when the provider fails; and a frontend test for
-  the Ask page states.
+- Tests (Claude replaced by a fake, no key needed): the search finds words in
+  the notes, opponent, court, surface and tags, and other forms of a word; a
+  question that matches only some words still finds matches; no other user's
+  data is ever returned or sent to Claude; sources are the matches sent to
+  Claude; nothing found gives an answer without a call; 401 without a token, 422
+  for a bad question, 429 after the daily limit, 502 when the provider fails,
+  503 without a key; and a frontend test for the Ask page states.
 
 **Demo:** log in as the seeded user and ask "What do I struggle with on
 clay?". The answer cites the matching clay matches, and the links open them.

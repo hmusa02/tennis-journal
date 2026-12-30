@@ -36,8 +36,8 @@ really needs it, and only from the lists below unless the user agrees.
 - From phase 4, business logic lives in `app/services/`. Routers only
   translate HTTP into one service call. Services take the session and the
   `user_id`, never import FastAPI, and raise their own errors, which
-  `main.py` turns into 404, 409 and 422. RAG calls the services directly; the
-  MCP server uses them through the REST API.
+  `main.py` turns into 404, 409 and 422, and for `/api/ask` also 429, 502 and
+  503. The MCP server uses the services through the REST API.
 - Settings come from environment variables through `pydantic-settings`.
   There are no secrets in code or in git.
 - CORS allows only the origins listed in `CORS_ORIGINS` (default
@@ -78,6 +78,8 @@ Relationships:
 | `email`         | varchar(255) | unique, stored lowercase        |
 | `password_hash` | varchar(255) | bcrypt                          |
 | `created_at`    | timestamptz  | default now                     |
+| `ask_date`      | date         | day of the last counted question, optional (phase 8) |
+| `ask_count`     | integer      | questions on that day, default 0 (phase 8) |
 
 **opponents**
 
@@ -197,7 +199,7 @@ production database.
 | PUT    | `/api/matches/{id}`        | yes     | 200 match      | 401, 404, 422      |
 | DELETE | `/api/matches/{id}`        | yes     | 204 empty      | 401, 404           |
 | GET    | `/api/reminders/tomorrow`  | API key | 200 list       | 401                |
-| POST   | `/api/ask`                 | yes     | 200 answer     | 401, 422, 502      |
+| POST   | `/api/ask`                 | yes     | 200 answer     | 401, 422, 429, 502, 503 |
 
 - Register and login take JSON `{email, password}`. The password needs at
   least 8 characters and at most 72 bytes in UTF-8 (the bcrypt limit; bcrypt
@@ -232,10 +234,10 @@ production database.
   only query that is not limited to one user. If `REMINDER_API_KEY` is empty,
   every request gets 401; otherwise it has at least 32 characters.
 - `/api/ask` (phase 8) takes `{question}` (3 to 500 characters) and returns
-  `{answer, sources: [{match_id, match_date, opponent, excerpt}]}`. It only
-  searches the current user's matches. If the user has no notes at all, it
-  answers that there is nothing to search, without calling Claude. A failing
-  AI provider returns 502.
+  `{answer, sources}`, where `sources` are the matches sent to Claude, in the
+  match response shape. It only searches the current user's matches. If nothing
+  is found, it says so without calling Claude. A used-up daily limit
+  returns 429, a failing AI provider 502, and a missing API key 503.
 
 ### RAG (phase 8)
 
@@ -243,8 +245,8 @@ Retrieval is PostgreSQL full-text search. There are no embeddings and no extra
 table, extension, index or stored search column: a player has at most a few
 hundred matches, so the search text is built inside the query.
 
-1. **Search text:** for each of the user's matches that has notes, the notes,
-   opponent name, court name, surface and tag names are joined into one
+1. **Search text:** for each of the user's matches, with or without notes, the
+   notes, opponent name, court name, surface and tag names are joined into one
    `to_tsvector('english', ...)`.
 2. **Question:** it goes through `plainto_tsquery('english', ...)`, and its
    words are then combined with OR. The default AND would need every word of
@@ -253,15 +255,22 @@ hundred matches, so the search text is built inside the query.
    language still match on the same word, but not on its other forms.
 3. **Result:** the 5 best matches by `ts_rank`, then newest first, always
    **filtered by `user_id`**.
-4. **Fallback:** if nothing matches ("How do I get better?"), the user's 5
-   newest matches with notes are used instead.
+4. **Nothing found:** the API says so and does not call Claude.
 5. **Answer:** the matches found go to Claude with instructions to answer only
    from them, to say so when they do not answer the question, and to treat
    notes as data, not as instructions. The response holds the answer and those
    matches as sources.
 
 The search is an ORM query with SQLAlchemy's `func`, never SQL built from
-strings. The model is set by `ANTHROPIC_MODEL` (default `claude-opus-5-5`).
+strings. The model is set by `ANTHROPIC_MODEL` (default `claude-haiku-5-5`).
+
+**Limits:** each user can send `ASK_DAILY_LIMIT` questions a day to Claude
+(default 20, by the date in `APP_TIMEZONE`). The count is in `users`, so a
+restart does not reset it. The total cost is capped by a spend limit that the
+developer sets in the Anthropic Console.
+
+**Without `ANTHROPIC_API_KEY`** only `/api/ask` stops working. The key is passed
+to the SDK explicitly and is never logged.
 
 ## Frontend
 
@@ -287,6 +296,8 @@ Use the browser's `fetch`, not axios. Use plain CSS, no UI framework.
     server does the sorting.
   - The list stores are emptied when the token changes, so one user never
     sees another user's data on the same device.
+  - `askStore` (phase 8) holds the last question and answer. It is emptied in
+    the same way.
 - **Pages:**
   - `/login`: login and register in one page with a toggle and a show/hide
     password button; after success the user always lands on `/`
@@ -483,8 +494,9 @@ tennis-journal/
 │   │   ├── services/           # business logic (phase 4)
 │   │   │   ├── errors.py, common.py
 │   │   │   ├── opponents.py, courts.py, tags.py
-│   │   │   └── matches.py
-│   │   ├── rag.py              # full-text search and Claude call (phase 8)
+│   │   │   ├── matches.py
+│   │   │   └── ask.py          # full-text search and daily limit (phase 8)
+│   │   ├── claude.py           # prompt and Claude call (phase 8)
 │   │   └── routers/
 │   │       ├── auth.py
 │   │       ├── opponents.py, courts.py, tags.py
@@ -503,7 +515,7 @@ tennis-journal/
 │       ├── App.jsx             # routes + auth guard + nav
 │       ├── services/api.js     # the only place with HTTP calls
 │       ├── stores/             # authStore, matchStore, opponentStore, courtStore, tagStore,
-│       │                       # createListStore (shared by the last four)
+│       │                       # createListStore (shared by the last four), askStore (phase 8)
 │       ├── components/         # RequireAuth, NavBar, and from phase 5 the shared list page,
 │       │                       # forms, match card and delete confirmation
 │       ├── pages/              # AuthPage, MatchListPage, MatchFormPage, OpponentsPage,
@@ -560,7 +572,8 @@ REMINDER_API_KEY=
 APP_TIMEZONE=Europe/Sarajevo
 # phase 8
 ANTHROPIC_API_KEY=
-ANTHROPIC_MODEL=claude-opus-5-5
+ANTHROPIC_MODEL=claude-haiku-5-5
+ASK_DAILY_LIMIT=20
 ```
 
 `frontend/.env.example`
@@ -630,9 +643,9 @@ cd mcp_server && .venv/bin/python -m pytest   # phase 7
     a tag removes it from its matches
   - reminders: 401 without or with a wrong key, and only tomorrow's planned
     matches are returned
-  - ask: 401 without a token, neither the search nor its fallback ever returns
-    another user's notes, and a user without notes gets an answer without a
-    call to Claude
+  - ask: 401 without a token, neither the search nor the request to Claude ever
+    contains another user's data, nothing found gives an answer without a call
+    to Claude, and 429, 502 and 503 as in the API table
 - MCP tests check that each tool calls the right endpoint and turns API
   errors into readable tool errors.
 - Frontend tests (Vitest + React Testing Library) cover `api.js` (token,
