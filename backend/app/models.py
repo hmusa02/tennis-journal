@@ -1,4 +1,6 @@
+import re
 from datetime import date, datetime
+from typing import Literal
 
 from sqlalchemy import (
     CheckConstraint,
@@ -27,6 +29,16 @@ NAME_TRIMMED = "btrim(name) = name AND name <> ''"
 def match_status(score: str | None) -> str:
     """The status rule: a match is played once it has a score."""
     return "played" if score else "planned"
+
+
+def match_result(score: str | None) -> Literal["won", "lost"] | None:
+    """Who won more sets; the player's own games come first. None if planned or undecided."""
+    sets = re.findall(r"([0-9]+)-([0-9]+)", score or "")
+    won = sum(int(own) > int(other) for own, other in sets)
+    lost = sum(int(own) < int(other) for own, other in sets)
+    if won == lost:
+        return None
+    return "won" if won > lost else "lost"
 
 
 def created_at_column() -> Mapped[datetime]:
