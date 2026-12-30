@@ -121,7 +121,7 @@ describe('AskPage', () => {
   })
 
   it('shows the answer as text, never as HTML', async () => {
-    const answer = '<img src=x onerror="alert(1)"> **bold**'
+    const answer = '<img src=x onerror="alert(1)">'
     vi.spyOn(api, 'ask').mockResolvedValue({ answer, sources: [] })
     renderPage()
 
@@ -129,6 +129,17 @@ describe('AskPage', () => {
 
     expect(await screen.findByText(answer)).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
+  })
+
+  it('shows no bold marks, and keeps lines and single asterisks', async () => {
+    const answer = '**Movement:** you slide late.\n- 2 * 6-4\n- **Serve**: double faults **'
+    vi.spyOn(api, 'ask').mockResolvedValue({ answer, sources: [] })
+    renderPage()
+
+    askQuestion()
+
+    const text = await screen.findByText(/Movement/)
+    expect(text.textContent).toBe('Movement: you slide late.\n- 2 * 6-4\n- Serve: double faults ')
   })
 
   it('still shows the question and the answer after leaving the page and coming back', async () => {

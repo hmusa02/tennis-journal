@@ -4,6 +4,9 @@ import { useAskStore } from '../stores/askStore'
 
 const MAX_QUESTION_LENGTH = 500
 
+// Claude is told to write plain text. This hides the bold marks if it does not.
+const withoutBoldMarks = (text) => text.replaceAll('**', '')
+
 export default function AskPage() {
   const { question, answer, sources, loading, error, setQuestion, ask } = useAskStore()
   const questionError = error?.fields?.question
@@ -47,7 +50,7 @@ export default function AskPage() {
       {answer && (
         <section className="card" aria-label="Answer">
           <p role="status" className="answer">
-            {answer}
+            {withoutBoldMarks(answer)}
           </p>
         </section>
       )}

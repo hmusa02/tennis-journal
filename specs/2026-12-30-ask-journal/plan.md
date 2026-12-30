@@ -121,3 +121,13 @@ Commit: `Add the Ask page`
 - The user adds the key and runs the demo.
 
 Commit: `Document the ask feature and mark phase 8 as done`
+
+## 7. Fixes after the live demo
+
+- `app/claude.py`: ask for plain text, and keep the details of different matches
+  apart.
+- `AskPage.jsx`: show no stray `**`.
+- Tests: both rules are in the instructions; the page hides `**` and keeps
+  lines and single asterisks.
+
+Commit: `Keep answers in plain text and claims with their match`

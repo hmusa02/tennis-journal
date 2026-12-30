@@ -37,6 +37,9 @@ demo.
 
 - [x] The sources are exactly the matches that were sent to Claude.
 - [x] The instructions for Claude forbid presenting a count as complete.
+- [x] The instructions for Claude ask for plain text, and forbid merging details
+      from different matches into one claim.
+- [x] The page shows no stray `**`.
 - [x] Nothing found gives a clear answer without a call to Claude.
 - [x] Every failure of the API gives 502 with a clear message.
 - [x] Without a key, `/api/ask` gives 503, and the app starts and everything
@@ -84,6 +87,8 @@ demo.
 - [ ] A monthly spend limit is set in the Anthropic Console.
 - [ ] As the demo user, "What do I struggle with on clay?" gives an answer
       about the clay matches, and the links open them.
+- [ ] The same answer has no Markdown, and says about each match only what its
+      own record says.
 - [ ] "How many times did I beat Ana?" says that the answer covers only the
       matches shown.
 - [ ] "What is the capital of France?" says that nothing was found.
