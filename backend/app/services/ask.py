@@ -2,17 +2,48 @@
 
 from collections.abc import Sequence
 from datetime import date
+from typing import NamedTuple
 
 from sqlalchemy import ColumnElement, Text, case, cast, func, or_, select, update
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.claude import AskClaude
 from app.models import Court, Match, Opponent, Tag, User, match_result, match_tags
-from app.services.errors import DailyLimitError
+from app.services.errors import AskNotConfiguredError, DailyLimitError
 
 MAX_SOURCES = 5
 # "english" finds "winning" with "win", but not with "won".
 RESULT_WORDS = {"won": "won win", "lost": "lost lose loss"}
+
+NOTHING_FOUND = (
+    "I found nothing about this in your journal. Try other words, for example the name of an "
+    "opponent or court, a surface or a tag."
+)
+
+
+class Answer(NamedTuple):
+    answer: str
+    sources: Sequence[Match]
+
+
+def answer_question(
+    db: Session,
+    user_id: int,
+    question: str,
+    ask_claude: AskClaude | None,
+    today: date,
+    daily_limit: int,
+) -> Answer:
+    """Answer from the user's own matches. `ask_claude` is None if there is no API key."""
+    matches = find_matches(db, user_id, question)
+    if not matches:
+        return Answer(NOTHING_FOUND, [])
+    if ask_claude is None:
+        raise AskNotConfiguredError("Asking questions is not set up on this server")
+    # Counted before the call, because a failed call can cost money too.
+    count_question(db, user_id, today, daily_limit)
+    return Answer(ask_claude(question, matches, today), matches)
 
 
 def find_matches(db: Session, user_id: int, question: str) -> Sequence[Match]:

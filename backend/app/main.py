@@ -4,9 +4,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.claude import ClaudeError
 from app.config import settings
-from app.routers import auth, courts, health, matches, opponents, reminders, tags
-from app.services.errors import ConflictError, NotFoundError, UnknownIdError
+from app.routers import ask, auth, courts, health, matches, opponents, reminders, tags
+from app.services.errors import (
+    AskNotConfiguredError,
+    ConflictError,
+    DailyLimitError,
+    NotFoundError,
+    UnknownIdError,
+)
 
 app = FastAPI(title="Tennis Journal API")
 
@@ -42,6 +49,22 @@ def unknown_id(request: Request, error: UnknownIdError) -> JSONResponse:
     return JSONResponse({"detail": detail}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
+@app.exception_handler(DailyLimitError)
+def daily_limit(request: Request, error: DailyLimitError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+@app.exception_handler(ClaudeError)
+def claude_failed(request: Request, error: ClaudeError) -> JSONResponse:
+    detail = "Your question could not be answered right now. Please try again later."
+    return JSONResponse({"detail": detail}, status.HTTP_502_BAD_GATEWAY)
+
+
+@app.exception_handler(AskNotConfiguredError)
+def ask_not_configured(request: Request, error: AskNotConfiguredError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(opponents.router)
@@ -49,3 +72,4 @@ app.include_router(courts.router)
 app.include_router(tags.router)
 app.include_router(matches.router)
 app.include_router(reminders.router)
+app.include_router(ask.router)

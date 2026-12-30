@@ -11,6 +11,8 @@ PASSWORD_MIN_CHARACTERS = 8
 PASSWORD_MAX_BYTES = 72  # the bcrypt limit
 TAG_NAME_MAX_CHARACTERS = 30
 NOTES_MAX_CHARACTERS = 2000
+QUESTION_MIN_CHARACTERS = 3
+QUESTION_MAX_CHARACTERS = 500
 # One to five sets like 6-4 or 7-6(5). [0-9], because \d also matches other scripts' digits.
 SET_PATTERN = r"[0-9]{1,2}-[0-9]{1,2}(\([0-9]{1,2}\))?"
 SCORE_PATTERN = re.compile(rf"{SET_PATTERN}( {SET_PATTERN}){{0,4}}")
@@ -87,6 +89,16 @@ Notes = Annotated[
     StringConstraints(strip_whitespace=True, max_length=NOTES_MAX_CHARACTERS),
     AfterValidator(refuse_nul),
     AfterValidator(empty_to_none),
+]
+
+Question = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=QUESTION_MIN_CHARACTERS,
+        max_length=QUESTION_MAX_CHARACTERS,
+    ),
+    AfterValidator(refuse_nul),
 ]
 
 
@@ -170,6 +182,17 @@ class MatchResponse(BaseModel):
     tags: list[TagResponse]
     created_at: datetime
     updated_at: datetime
+
+
+class AskRequest(BaseModel):
+    question: Question
+
+
+class AskResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    answer: str
+    sources: list[MatchResponse]
 
 
 class ReminderResponse(BaseModel):
