@@ -43,7 +43,7 @@ Every `validation.md` includes at least:
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 | done   |
 | 7  | MCP server                   | `phase-07-mcp`                | 30 Dec 2026 | done   |
-| 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  |        |
+| 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  | done   |
 | 9  | Deployment and CI/CD         | `phase-09-deploy`             | 5 Jan 2027  |        |
 | 10 | Final polish                 | `phase-10-polish`             | 8 Jan 2027  |        |
 
@@ -233,6 +233,11 @@ n8n, and receive the reminder email.
 city clay court" and see it appear in the app.
 
 ## Phase 8: RAG
+
+**Status: done.** All local checks in
+[2026-12-30-ask-journal/validation.md](2026-12-30-ask-journal/validation.md)
+pass. The branch can be merged after the items left for the user: CI and the
+demo with a real key.
 
 **Goal:** players ask questions about their journal and see the sources of
 each answer.

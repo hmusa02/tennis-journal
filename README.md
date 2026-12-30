@@ -2,16 +2,17 @@
 
 A private journal for recreational tennis players: log matches with
 opponents, courts and tags, get reminder emails, and ask questions about
-your notes. Built for the IT 502 course.
+your journal. Built for the IT 502 course.
 
 The project is built in phases (see [specs/roadmap.md](specs/roadmap.md)).
 So far it has PostgreSQL in Docker with the six application tables
 (migrations and demo seed data), a FastAPI backend with email and password
 login and an API for opponents, courts, tags and matches, a React app
 where you log in and keep your matches, opponents, courts and tags, an n8n
-workflow that emails a reminder the evening before a planned match, and an MCP
-server that lets an AI assistant read your journal and log matches. Questions
-about your notes inside the app come in the next phase.
+workflow that emails a reminder the evening before a planned match, an MCP
+server that lets an AI assistant read your journal and log matches, and an Ask
+page that answers questions from your own matches with Claude. Deployment comes
+in the next phase.
 
 ## Prerequisites
 
@@ -67,6 +68,9 @@ uvicorn app.main:app --reload
 - `REMINDER_API_KEY` and `APP_TIMEZONE` are for the
   [reminder emails](#4-reminder-emails-with-n8n-optional). Without a key,
   reminders are off and everything else works.
+- `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` and `ASK_DAILY_LIMIT` are for the
+  [questions about your journal](#6-questions-about-your-journal-optional).
+  Without a key, only the Ask page does not work.
 - `alembic upgrade head` applies all migrations. `alembic downgrade base`
   removes all tables again.
 - `python -m app.seed` adds a demo user with opponents, courts, tags and
@@ -129,6 +133,8 @@ What you can do in the app:
   played.
 - **Opponents, Courts, Tags**: add, edit and delete. An opponent or court that
   still has matches cannot be deleted.
+- **Ask**: type a question about your journal. This needs an
+  [API key](#6-questions-about-your-journal-optional).
 
 The app is made for phones first. To see that layout on a computer, open the
 browser's developer tools and choose a phone, or make the window narrow.
@@ -284,6 +290,54 @@ Good to know:
   n8n workflow is published.
 - Remove it with `claude mcp remove tennis-journal`.
 
+### 6. Questions about your journal (optional)
+
+On the **Ask** page you type a question, for example "What do I struggle with on
+clay?". The backend searches your own matches for its words (notes, opponent,
+court, surface, tags, and won or lost) and sends the question with the 5 best
+matches to Claude. The answer comes only from those matches, and they are shown
+below it as links.
+
+**Set it up**
+
+1. In the [Claude Console](https://platform.claude.com), create an API key that
+   is scoped to one workspace. This needs an account with API credits.
+2. Set a **monthly spend limit** at
+   [Spend limits](https://platform.claude.com/spending/spend-limits). Anyone can
+   register in the deployed app, so this is what caps the total cost.
+3. Put the key into `backend/.env`, which git ignores, and never into
+   `.env.example`. A `.env` from an earlier phase does not have this line yet:
+
+   ```
+   ANTHROPIC_API_KEY=your-key
+   ```
+
+4. In `backend/`, run `pip install -r requirements.txt` and
+   `alembic upgrade head`, then restart the backend.
+
+**Good to know**
+
+- Each user can ask `ASK_DAILY_LIMIT` questions a day (default 20), with at most
+  500 characters each. A question counts when it is sent to Claude, also if the
+  call then fails.
+- Claude sees at most 5 matches, so it cannot count over the whole journal.
+- The search looks for shared words. A question like "How do I get better?"
+  shares none with most notes; name an opponent, court, surface or tag instead.
+- "Won" and "lost" come from the score, with your own games first (`6-4` is a
+  set you won).
+- Your question and the matches found, with their notes, are sent to Anthropic.
+  Your email is not.
+- `ANTHROPIC_MODEL` changes the model (default `claude-haiku-5-5`).
+
+**When it does not work**
+
+| Message                                          | What to do                         |
+|--------------------------------------------------|------------------------------------|
+| I found nothing about this in your journal       | use other words; Claude was not asked |
+| You have reached the daily limit of questions    | wait until tomorrow or raise `ASK_DAILY_LIMIT` |
+| Your question could not be answered right now    | look at the backend's log: a 401 means a wrong key, a 429 or 400 can mean a used-up limit or no credits |
+| Asking questions is not set up on this server    | set `ANTHROPIC_API_KEY` and restart the backend |
+
 ## Look at the data
 
 Open `psql` inside the database container (no local PostgreSQL client
@@ -345,12 +399,15 @@ database). They refuse to start if it is missing or the same as
 migrations on the test database themselves and empty its tables before each
 test.
 
+No test needs an API key or calls the Claude API, even if `backend/.env` has a
+real key.
+
 ## CI
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and
 every push to `main`: the backend tests on Python 3.12 against a PostgreSQL
 service, the MCP server's tests on Python 3.12, and `npm ci`, `npm test` and
-`npm run build` on Node 22.
+`npm run build` on Node 22. It needs no secrets.
 
 ## Project docs
 
