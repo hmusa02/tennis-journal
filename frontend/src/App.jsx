@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import RequireAuth from './components/RequireAuth'
+import AskPage from './pages/AskPage'
 import AuthPage from './pages/AuthPage'
 import CourtsPage from './pages/CourtsPage'
 import MatchFormPage from './pages/MatchFormPage'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/opponents" element={<OpponentsPage />} />
         <Route path="/courts" element={<CourtsPage />} />
         <Route path="/tags" element={<TagsPage />} />
+        <Route path="/ask" element={<AskPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

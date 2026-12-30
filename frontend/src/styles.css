@@ -406,6 +406,11 @@ select.input {
   color: var(--color-muted);
 }
 
+.answer {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .badge,
 .tag {
   padding: 0.125rem var(--space-3);

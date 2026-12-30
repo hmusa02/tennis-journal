@@ -94,3 +94,7 @@ export const opponents = resource('/opponents')
 export const courts = resource('/courts')
 export const tags = resource('/tags')
 export const matches = resource('/matches')
+
+export function ask(token, question) {
+  return request('/ask', { method: 'POST', body: { question }, token })
+}

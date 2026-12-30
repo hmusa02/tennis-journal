@@ -62,7 +62,7 @@ beforeEach(() => {
 })
 
 describe('logged out', () => {
-  it.each(['/', '/unknown'])('%s redirects to /login', async (start) => {
+  it.each(['/', '/ask', '/unknown'])('%s redirects to /login', async (start) => {
     renderAt(start)
 
     await findLogin()
@@ -103,7 +103,7 @@ describe('logged in', () => {
     expect(screen.getByRole('banner')).toHaveTextContent(USER.email)
   })
 
-  it('links to the four lists and marks the current one', async () => {
+  it('links to the four lists and the questions, and marks the current one', async () => {
     renderAt('/')
     await findHome()
 
@@ -113,8 +113,20 @@ describe('logged in', () => {
       ['Opponents', '/opponents'],
       ['Courts', '/courts'],
       ['Tags', '/tags'],
+      ['Ask', '/ask'],
     ])
-    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(['page', null, null, null])
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([
+      'page',
+      null,
+      null,
+      null,
+      null,
+    ])
+
+    fireEvent.click(screen.getByRole('link', { name: 'Ask' }))
+    expect(screen.getByRole('heading', { name: 'Ask your journal' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ask' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Matches' })).not.toHaveAttribute('aria-current')
   })
 
   it('a new page starts at the top, and going back keeps the position', async () => {
