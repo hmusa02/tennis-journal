@@ -59,6 +59,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = created_at_column()
+    # How many questions the user asked on ask_date, for the daily limit.
+    ask_date: Mapped[date | None] = mapped_column(Date)
+    ask_count: Mapped[int] = mapped_column(server_default=text("0"))
 
 
 class Opponent(Base):

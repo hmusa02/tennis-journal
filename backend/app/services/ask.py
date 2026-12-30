@@ -1,12 +1,14 @@
 """Questions about the journal: finds the matches that an answer is based on."""
 
 from collections.abc import Sequence
+from datetime import date
 
-from sqlalchemy import ColumnElement, Text, case, cast, func, select
+from sqlalchemy import ColumnElement, Text, case, cast, func, or_, select, update
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Court, Match, Opponent, Tag, match_result, match_tags
+from app.models import Court, Match, Opponent, Tag, User, match_result, match_tags
+from app.services.errors import DailyLimitError
 
 MAX_SOURCES = 5
 # "english" finds "winning" with "win", but not with "won".
@@ -66,3 +68,28 @@ def result_words(db: Session, user_id: int) -> ColumnElement:
             for result, words in RESULT_WORDS.items()
         )
     )
+
+
+def count_question(db: Session, user_id: int, today: date, daily_limit: int) -> None:
+    """Count one question, or raise DailyLimitError if the user has none left today.
+
+    A single UPDATE checks and counts, so parallel requests cannot pass the limit.
+    """
+    counted = db.scalar(
+        update(User)
+        .where(
+            User.id == user_id,
+            or_(User.ask_date.is_distinct_from(today), User.ask_count < daily_limit),
+        )
+        .values(
+            ask_date=today,
+            ask_count=case((User.ask_date == today, User.ask_count + 1), else_=1),
+        )
+        .returning(User.id),
+        execution_options={"synchronize_session": False},
+    )
+    db.commit()
+    if counted is None:
+        raise DailyLimitError(
+            f"You have reached the daily limit of questions ({daily_limit}). Try again tomorrow."
+        )

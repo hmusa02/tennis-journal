@@ -9,6 +9,10 @@ class ConflictError(Exception):
     """The change clashes with existing data."""
 
 
+class DailyLimitError(Exception):
+    """The user has asked as many questions today as they may."""
+
+
 class UnknownIdError(Exception):
     """A request body refers to a row that does not exist or belongs to another user."""
 

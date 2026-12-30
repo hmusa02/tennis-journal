@@ -17,6 +17,7 @@ def no_settings_environment(monkeypatch):
     monkeypatch.delenv("APP_TIMEZONE", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
+    monkeypatch.delenv("ASK_DAILY_LIMIT", raising=False)
 
 
 def make_settings(**values) -> Settings:
@@ -111,3 +112,9 @@ def test_anthropic_key_is_hidden_when_printed():
     settings = make_settings(jwt_secret=SECRET, anthropic_api_key="fake-anthropic-key")
 
     assert "fake-anthropic-key" not in f"{settings} {settings!r}"
+
+
+def test_daily_question_limit():
+    assert make_settings(jwt_secret=SECRET).ask_daily_limit == 20
+    with pytest.raises(ValidationError, match="greater than 0"):
+        make_settings(jwt_secret=SECRET, ask_daily_limit=0)
