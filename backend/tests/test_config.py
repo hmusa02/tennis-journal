@@ -15,6 +15,8 @@ def no_settings_environment(monkeypatch):
     monkeypatch.delenv("JWT_EXPIRE_MINUTES", raising=False)
     monkeypatch.delenv("REMINDER_API_KEY", raising=False)
     monkeypatch.delenv("APP_TIMEZONE", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
 
 
 def make_settings(**values) -> Settings:
@@ -95,3 +97,17 @@ def test_timezone_is_sarajevo_by_default():
 def test_unknown_timezone_is_refused(timezone):
     with pytest.raises(ValidationError, match="app_timezone"):
         make_settings(jwt_secret=SECRET, app_timezone=timezone)
+
+
+def test_anthropic_key_is_optional_and_empty_in_the_example():
+    settings = make_settings(jwt_secret=SECRET)
+
+    assert settings.anthropic_api_key.get_secret_value() == ""
+    assert settings.anthropic_model == "claude-haiku-5-5"
+    assert "\nANTHROPIC_API_KEY=\n" in ENV_EXAMPLE.read_text()
+
+
+def test_anthropic_key_is_hidden_when_printed():
+    settings = make_settings(jwt_secret=SECRET, anthropic_api_key="fake-anthropic-key")
+
+    assert "fake-anthropic-key" not in f"{settings} {settings!r}"

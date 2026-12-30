@@ -42,8 +42,8 @@ Commit: `Add the full-text search over the journal`
   `ANTHROPIC_MODEL`.
 - `app/claude.py`: builds the prompt, calls the SDK, returns the text or raises
   one error for every failure. The dependency gives `None` without a key.
-- `conftest.py`: every test client gets a fake instead of the real function; an
-  unexpected call fails the test.
+- `conftest.py`: the key is emptied for every test, so without a fake there is
+  no function that could call Claude.
 - Tests (`tests/test_claude.py`, `tests/test_config.py`), with `MockTransport`:
   - the request has the model, the effort, the token limit, the question, the
     date and every field of the matches, and no email

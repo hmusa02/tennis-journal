@@ -128,8 +128,8 @@ based only on their matches, with links to those matches.
   The user adds it. `.env.example` has an empty placeholder.
 - It is a `SecretStr` and is passed to the SDK explicitly, so the SDK never
   picks up other credentials from the computer.
-- The test suite replaces the Claude function everywhere. A real key in the
-  developer's `.env` is therefore never used by a test.
+- The test suite empties the key for every test and uses fakes. A real key in
+  the developer's `.env` is therefore never used by a test.
 
 ## Decisions
 
