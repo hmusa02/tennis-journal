@@ -302,9 +302,9 @@ below it as links.
 
 1. In the [Claude Console](https://platform.claude.com), create an API key that
    is scoped to one workspace. This needs an account with API credits.
-2. Set a **monthly spend limit** at
-   [Spend limits](https://platform.claude.com/spending/spend-limits). Anyone can
-   register in the deployed app, so this is what caps the total cost.
+2. **Cap the total cost**, because anyone can register in the deployed app.
+   Either use prepaid credit with auto-reload turned off, or set a monthly limit
+   at [Spend limits](https://platform.claude.com/spending/spend-limits).
 3. Put the key into `backend/.env`, which git ignores, and never into
    `.env.example`. A `.env` from an earlier phase does not have this line yet:
 
@@ -335,7 +335,7 @@ below it as links.
 |--------------------------------------------------|------------------------------------|
 | I found nothing about this in your journal       | use other words; Claude was not asked |
 | You have reached the daily limit of questions    | wait until tomorrow or raise `ASK_DAILY_LIMIT` |
-| Your question could not be answered right now    | look at the backend's log: a 401 means a wrong key, a 429 or 400 can mean a used-up limit or no credits |
+| Your question could not be answered right now    | look for `Claude API failed` in the backend's log: status 401 means a wrong key, 402 a billing problem such as no credit, 429 a rate or spend limit |
 | Asking questions is not set up on this server    | set `ANTHROPIC_API_KEY` and restart the backend |
 
 ## Look at the data

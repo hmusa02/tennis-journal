@@ -131,3 +131,12 @@ Commit: `Document the ask feature and mark phase 8 as done`
   lines and single asterisks.
 
 Commit: `Keep answers in plain text and claims with their match`
+
+## 8. Final checks
+
+- Walk through README section 6 with a temporary database and the real key, and
+  fix what does not match: how the cost is capped, and the status codes.
+- Tick what is confirmed in `validation.md`. Only CI stays open; it is ticked at
+  the start of phase 9.
+
+Commit: `Confirm the phase 8 checks and correct the README`

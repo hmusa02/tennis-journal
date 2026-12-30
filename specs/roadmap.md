@@ -234,10 +234,9 @@ city clay court" and see it appear in the app.
 
 ## Phase 8: RAG
 
-**Status: done.** All local checks in
-[2026-12-30-ask-journal/validation.md](2026-12-30-ask-journal/validation.md)
-pass. The branch can be merged after the items left for the user: CI and the
-demo with a real key.
+**Status: done.** All items in
+[2026-12-30-ask-journal/validation.md](2026-12-30-ask-journal/validation.md) are
+checked, except CI, which is ticked at the start of phase 9.
 
 **Goal:** players ask questions about their journal and see the sources of
 each answer.

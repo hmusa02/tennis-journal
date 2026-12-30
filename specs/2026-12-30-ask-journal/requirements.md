@@ -18,7 +18,7 @@ based only on their matches, with links to those matches.
    and day, see [Limits](#limits).
 5. **An Ask page** at `/ask`, see [Ask page](#ask-page).
 6. **Tests** that never call the real API and pass without a key.
-7. **README**: the API key, the limits and the spend limit.
+7. **README**: the API key, the limits and how to cap the cost.
 
 ## Out of scope
 
@@ -149,9 +149,10 @@ Chosen by the user:
 - **All matches are searched**, not only those with notes, so "What was the
   score against Ana?" works too. A match without notes can take one of the 5
   places.
-- **The total cost is capped by a spend limit in the Anthropic Console**, set
-  by the user, not by code. Registration is open, so a limit per user alone
-  does not cap it. When it is reached, Ask answers 502 and the rest works.
+- **The total cost is capped in the Anthropic Console**, by the user, not by
+  code: 5 dollars of prepaid credit with auto-reload off. Registration is open,
+  so a limit per user alone does not cap it. When the credit is used up, Ask
+  answers 502 and the rest works.
 - **No complete counts.** Claude sees only a few matches, so the instructions
   forbid it to present a count as complete, and a test checks that they do.
 - **The search covers the result**, besides the opponent, court, surface and

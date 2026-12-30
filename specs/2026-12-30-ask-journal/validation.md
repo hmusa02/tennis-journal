@@ -4,9 +4,10 @@ The branch can be merged only when every box is checked. Boxes are ticked
 only for checks that were actually run (30 Dec 2026).
 
 The browser check used headless Chrome, a temporary database with two users and
-a local stand-in for the Claude API. The real API was not called. Still open,
-for the user: CI on the pull request, the README steps with a real key, and the
-demo.
+a local stand-in for the Claude API. The user then checked the live demo in the
+app. The README steps were walked through with a temporary database and the real
+key, including a wrong key and an empty one. Still open: CI on the pull request,
+which is ticked at the start of phase 9.
 
 ## Spec and constitution
 
@@ -78,19 +79,20 @@ demo.
 
 ## README
 
-- [x] It explains the key, the spend limit, the daily limit and what is sent to
+- [x] It explains the key, the cost cap, the daily limit and what is sent to
       Anthropic.
-- [ ] The README steps work as written.
+- [x] The README steps work as written.
 
-## Demo (by the user, with a real key)
+## Demo (with a real key)
 
-- [ ] A monthly spend limit is set in the Anthropic Console.
-- [ ] As the demo user, "What do I struggle with on clay?" gives an answer
+- [x] The cost is capped in the Anthropic Console: 5 dollars of prepaid credit,
+      auto-reload off.
+- [x] As the demo user, "What do I struggle with on clay?" gives an answer
       about the clay matches, and the links open them.
-- [ ] The same answer has no Markdown, and says about each match only what its
+- [x] The same answer has no Markdown, and says about each match only what its
       own record says.
-- [ ] "How many times did I beat Ana?" says that the answer covers only the
+- [x] "How many times did I beat Ana?" says that the answer covers only the
       matches shown.
-- [ ] "What is the capital of France?" says that nothing was found.
-- [ ] With an empty key, the Ask page shows a clear error and the match list
+- [x] "What is the capital of France?" says that nothing was found.
+- [x] With an empty key, the Ask page shows a clear error and the match list
       still works.

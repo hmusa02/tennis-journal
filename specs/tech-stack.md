@@ -268,8 +268,8 @@ strings. The model is set by `ANTHROPIC_MODEL` (default `claude-haiku-5-5`).
 
 **Limits:** each user can send `ASK_DAILY_LIMIT` questions a day to Claude
 (default 20, by the date in `APP_TIMEZONE`). The count is in `users`, so a
-restart does not reset it. The total cost is capped by a spend limit that the
-developer sets in the Anthropic Console.
+restart does not reset it. The total cost is capped in the Anthropic Console, by
+prepaid credit without auto-reload or by a spend limit.
 
 **Without `ANTHROPIC_API_KEY`** only `/api/ask` stops working. The key is passed
 to the SDK explicitly and is never logged.
