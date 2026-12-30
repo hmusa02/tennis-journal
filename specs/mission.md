@@ -30,9 +30,9 @@ what they learned. They can then ask questions about their own notes.**
    and answers.
 5. The day before a planned match, the player gets a **reminder email**,
    sent by an n8n automation that runs on the developer's Mac.
-6. A player can **ask questions about their notes**, like "What do I
-   struggle with on clay?". The answer is generated from their own notes only
-   and shows the matches it used as sources (RAG).
+6. A player can **ask questions about their journal**, like "What do I
+   struggle with on clay?". The answer is generated from their own matches and
+   notes only and shows the matches it used as sources (RAG).
 7. An AI assistant can read and log matches for the player through an **MCP
    server**.
 8. The app runs at a **public URL** on Render's free tier, set up with

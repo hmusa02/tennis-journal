@@ -43,7 +43,7 @@ Every `validation.md` includes at least:
 | 5  | Core frontend                | `phase-05-core-frontend`      | 2 Jan 2027  | done   |
 | 6  | Automation (n8n)             | `phase-06-n8n`                | 29 Dec 2026 | done   |
 | 7  | MCP server                   | `phase-07-mcp`                | 30 Dec 2026 | done   |
-| 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  |        |
+| 8  | RAG                          | `phase-08-rag`                | 2 Jan 2027  | done   |
 | 9  | Deployment and CI/CD         | `phase-09-deploy`             | 5 Jan 2027  |        |
 | 10 | Final polish                 | `phase-10-polish`             | 8 Jan 2027  |        |
 
@@ -211,10 +211,8 @@ n8n, and receive the reminder email.
 
 ## Phase 7: MCP server
 
-**Status: done.** All local checks in
-[2026-12-29-mcp/validation.md](2026-12-29-mcp/validation.md) pass. The branch
-can be merged after the items left for the user: CI and the demo in Claude
-Code.
+**Status: done.** All items in
+[2026-12-29-mcp/validation.md](2026-12-29-mcp/validation.md) are checked.
 
 **Goal:** an AI assistant can use the journal on the player's behalf.
 
@@ -236,23 +234,32 @@ city clay court" and see it appear in the app.
 
 ## Phase 8: RAG
 
-**Goal:** players ask questions about their match notes and see the sources
-of each answer.
+**Status: done.** All items in
+[2026-12-30-ask-journal/validation.md](2026-12-30-ask-journal/validation.md) are
+checked, except CI, which is ticked at the start of phase 9.
+
+**Goal:** players ask questions about their journal and see the sources of
+each answer.
 
 - `POST /api/ask` finds the user's 5 best matches with PostgreSQL full-text
-  search over the notes, opponent, court, surface and tags. If nothing matches,
-  it takes the 5 newest matches with notes. No new table or extension.
-- Claude answers only from those matches. The response holds the answer and the
+  search over the notes, opponent, court, surface, tags and result. If nothing
+  is found, it says so without calling Claude. No new table or extension.
+- Claude answers only from those matches and never presents a count as
+  complete. The response holds the answer and the
   source matches.
+- A question has at most 500 characters, and each user has a daily limit,
+  counted in two new columns of `users`.
+- Without an API key, or when the provider fails, the page shows a clear error
+  and the rest of the app works.
 - `AskPage` (`/ask`) with a question box, loading and error states, the
   answer and its source matches as links.
-- Tests (Claude replaced by a fake): the search finds words in the notes,
-  opponent, court, surface and tags, and other forms of a word; a question that
-  matches only some words still finds matches; the fallback works; neither ever
-  returns another user's notes; sources are the matches sent to Claude; a user
-  without notes gets an answer without a call to Claude; 401 without a token,
-  422 for a bad question, 502 when the provider fails; and a frontend test for
-  the Ask page states.
+- Tests (Claude replaced by a fake, no key needed): the search finds words in
+  the notes, opponent, court, surface and tags, and other forms of a word; a
+  question that matches only some words still finds matches; no other user's
+  data is ever returned or sent to Claude; sources are the matches sent to
+  Claude; nothing found gives an answer without a call; 401 without a token, 422
+  for a bad question, 429 after the daily limit, 502 when the provider fails,
+  503 without a key; and a frontend test for the Ask page states.
 
 **Demo:** log in as the seeded user and ask "What do I struggle with on
 clay?". The answer cites the matching clay matches, and the links open them.

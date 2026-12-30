@@ -6,7 +6,8 @@ only for checks that were actually run (29 Dec 2026).
 The checks against the real backend used a temporary database with two users.
 The README commands were run with a temporary Claude Code configuration, and
 Claude Code answered the README's example questions with that temporary
-database. Still open, for the user: CI on the pull request and the demo.
+database. The user checked CI and ran the demo in Claude Code, with 5 January
+2027 as the match date instead of "tomorrow".
 
 ## Spec and constitution
 
@@ -62,7 +63,7 @@ database. Still open, for the user: CI on the pull request and the demo.
 
 - [x] `pytest` passes locally in `mcp_server/`.
 - [x] The backend and frontend tests still pass locally.
-- [ ] CI is green on the phase 7 pull request, including the MCP job.
+- [x] CI is green on the phase 7 pull request, including the MCP job.
 
 ## README
 
@@ -72,9 +73,9 @@ database. Still open, for the user: CI on the pull request and the demo.
 
 ## Demo (by the user)
 
-- [ ] `/mcp` in Claude Code shows `tennis-journal` as connected with four
+- [x] `/mcp` in Claude Code shows `tennis-journal` as connected with four
       tools.
-- [ ] "Log a match against Ana tomorrow on the city clay court" adds a
+- [x] "Log a match against Ana tomorrow on the city clay court" adds a
       planned match that is visible in the app.
-- [ ] "Log a match against Zoran tomorrow" explains that there is no such
+- [x] "Log a match against Zoran tomorrow" explains that there is no such
       opponent, and nothing is saved.

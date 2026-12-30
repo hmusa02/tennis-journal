@@ -9,6 +9,14 @@ class ConflictError(Exception):
     """The change clashes with existing data."""
 
 
+class DailyLimitError(Exception):
+    """The user has asked as many questions today as they may."""
+
+
+class AskNotConfiguredError(Exception):
+    """The server has no API key for the questions about the journal."""
+
+
 class UnknownIdError(Exception):
     """A request body refers to a row that does not exist or belongs to another user."""
 

@@ -60,3 +60,12 @@ export function TagIcon() {
     </Icon>
   )
 }
+
+export function AskIcon() {
+  return (
+    <Icon>
+      <path d="M4 4 H20 V16.5 H11 L6.5 20.5 V16.5 H4 Z" />
+      <path d="M8 8.5 H16 M8 12 H13" />
+    </Icon>
+  )
+}

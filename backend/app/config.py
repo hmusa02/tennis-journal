@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # Empty turns the reminder endpoint off.
     reminder_api_key: SecretStr = SecretStr("")
     app_timezone: ZoneInfo = ZoneInfo("Europe/Sarajevo")
+    # Empty turns only the questions about the journal off.
+    anthropic_api_key: SecretStr = SecretStr("")
+    anthropic_model: str = "claude-haiku-5-5"
+    ask_daily_limit: int = Field(default=20, gt=0)
 
     @field_validator("cors_origins")
     @classmethod

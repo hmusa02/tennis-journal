@@ -5,6 +5,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -42,6 +43,12 @@ def alembic_config() -> Config:
     config = Config(str(ALEMBIC_INI))
     config.set_main_option("sqlalchemy.url", settings.test_database_url.replace("%", "%%"))
     return config
+
+
+@pytest.fixture(autouse=True)
+def no_anthropic_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test can call the real Claude API, even with a real key in backend/.env."""
+    monkeypatch.setattr(settings, "anthropic_api_key", SecretStr(""))
 
 
 @pytest.fixture(scope="session")

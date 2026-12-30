@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  ask,
   courts,
   getMe,
   login,
@@ -134,6 +135,22 @@ describe('error details', () => {
     const error = await errorOf(409, { detail: 'Name taken' })
 
     expect(error).toMatchObject({ status: 409, message: 'Name taken', fields: {} })
+  })
+})
+
+describe('ask', () => {
+  it('posts the question with the bearer token', async () => {
+    const fetchMock = stubFetch(async () => jsonResponse(200, { answer: 'Yes', sources: [] }))
+
+    await expect(ask('abc', 'Clay?')).resolves.toEqual({ answer: 'Yes', sources: [] })
+
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe('http://api.test/api/ask')
+    expect(options).toMatchObject({
+      method: 'POST',
+      headers: { Authorization: 'Bearer abc' },
+      body: '{"question":"Clay?"}',
+    })
   })
 })
 

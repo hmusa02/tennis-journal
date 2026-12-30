@@ -1,12 +1,13 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
-import { BallIcon, CourtIcon, PlayerIcon, RacketIcon, TagIcon } from './icons'
+import { AskIcon, BallIcon, CourtIcon, PlayerIcon, RacketIcon, TagIcon } from './icons'
 
 const LINKS = [
   { to: '/', label: 'Matches', Icon: RacketIcon },
   { to: '/opponents', label: 'Opponents', Icon: PlayerIcon },
   { to: '/courts', label: 'Courts', Icon: CourtIcon },
   { to: '/tags', label: 'Tags', Icon: TagIcon },
+  { to: '/ask', label: 'Ask', Icon: AskIcon },
 ]
 
 // The match form at /matches/… belongs to the Matches tab.

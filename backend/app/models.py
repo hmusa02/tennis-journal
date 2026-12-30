@@ -1,4 +1,6 @@
+import re
 from datetime import date, datetime
+from typing import Literal
 
 from sqlalchemy import (
     CheckConstraint,
@@ -29,6 +31,16 @@ def match_status(score: str | None) -> str:
     return "played" if score else "planned"
 
 
+def match_result(score: str | None) -> Literal["won", "lost"] | None:
+    """Who won more sets; the player's own games come first. None if planned or undecided."""
+    sets = re.findall(r"([0-9]+)-([0-9]+)", score or "")
+    won = sum(int(own) > int(other) for own, other in sets)
+    lost = sum(int(own) < int(other) for own, other in sets)
+    if won == lost:
+        return None
+    return "won" if won > lost else "lost"
+
+
 def created_at_column() -> Mapped[datetime]:
     return mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -47,6 +59,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = created_at_column()
+    # How many questions the user asked on ask_date, for the daily limit.
+    ask_date: Mapped[date | None] = mapped_column(Date)
+    ask_count: Mapped[int] = mapped_column(server_default=text("0"))
 
 
 class Opponent(Base):
